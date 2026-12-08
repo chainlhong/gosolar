@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>วารสาร Scouts Go Solar (WOSM) - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <!-- Page Header -->
+    <div class="bg-gradient-to-r from-[#4D2A7B] to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+          WOSM Learning Zone • Official Newsletters
+        </div>
+        <h1 data-i18n="journal.heading" class="text-2xl sm:text-4xl font-bold">วารสาร Scouts Go Solar</h1>
+        <p data-i18n="journal.sub" class="text-sm sm:text-base text-slate-200 leading-relaxed">
+          รวมวารสารอย่างเป็นทางการขององค์การลูกเสือโลก (WOSM) ตั้งแต่อดีตจนถึงปัจจุบัน สามารถเปิดอ่านฉบับเต็มในเว็บหรือดาวน์โหลดเก็บไว้ได้ทันที
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0">
+        <button id="open-add-journal-btn" class="hidden px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow">
+          + เพิ่มวารสารใหม่ (Admin)
+        </button>
+        <a href="manuals.html" data-i18n="journal.toManuals" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm transition">
+          ไปหน้าคลังคู่มือ PDF →
+        </a>
+      </div>
+    </div>
+
+    <!-- Newsletters Grid -->
+    <section class="space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <h2 data-i18n="journal.listTitle" class="text-xl sm:text-2xl font-bold text-slate-900">วารสารทั้งหมด (เรียงจากฉบับล่าสุด)</h2>
+          <p data-i18n="journal.listSub" class="text-xs sm:text-sm text-slate-500">รวบรวมจาก WOSM Learning Zone (learn.scout.org)</p>
+        </div>
+        <a href="https://learn.scout.org/resource/scouts-go-solar-newsletter-january-august-2025" target="_blank" rel="noopener noreferrer" class="text-xs sm:text-sm font-semibold text-amber-600 hover:text-amber-700">
+          แหล่งที่มา WOSM Learn ↗
+        </a>
+      </div>
+
+      <div id="journals-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="p-6 bg-white rounded-2xl border border-slate-200 text-sm text-slate-500">กำลังโหลดวารสาร...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add Journal -->
+  <div id="journal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
+      <div class="px-6 py-4 bg-[#4D2A7B] text-white flex items-center justify-between">
+        <h3 class="font-bold text-lg">เพิ่มวารสาร Scouts Go Solar</h3>
+        <button data-close-modal="journal-modal" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xl">&times;</button>
+      </div>
+      <form id="journal-form" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อฉบับ (เช่น ฉบับเดือนมกราคม 2027) *</label>
+            <input type="text" name="issueLabel" required placeholder="ฉบับเดือน..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เดือน/ปี *</label>
+            <input type="month" name="month" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">หัวข้อวารสาร *</label>
+          <input type="text" name="title" required placeholder="หัวข้อหลักประจำฉบับ..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">บทคัดย่อ / สรุปสั้น *</label>
+          <textarea name="summary" rows="2" required placeholder="สรุปประเด็นสำคัญ..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เนื้อหาวารสารฉบับเต็ม *</label>
+          <textarea name="content" rows="4" required placeholder="รายละเอียดบทความและแนวทางปฏิบัติ..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ลิงก์ไฟล์ PDF (ถ้ามี)</label>
+          <input type="text" name="referenceUrl" placeholder="assets/newsletters/... หรือ https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#4D2A7B] hover:bg-purple-900 text-white font-bold text-sm transition shadow-sm">
+          เผยแพร่วารสาร
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: In-page PDF Viewer -->
+  <div id="pdf-viewer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-4 sm:px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div id="pdf-viewer-title" class="font-bold text-sm sm:text-base truncate max-w-md">PDF Viewer</div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1 bg-slate-800 rounded-lg px-2 py-1 text-xs">
+            <button id="pdf-prev-btn" class="px-2 py-0.5 rounded hover:bg-slate-700 disabled:opacity-40">&larr;</button>
+            <span id="pdf-page-info" class="px-1.5 font-mono">1 / 1</span>
+            <button id="pdf-next-btn" class="px-2 py-0.5 rounded hover:bg-slate-700 disabled:opacity-40">&rarr;</button>
+          </div>
+          <a id="pdf-viewer-newtab" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">
+            เปิดแท็บใหม่ ↗
+          </a>
+          <a id="pdf-viewer-download" href="#" download class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+            ดาวน์โหลด PDF
+          </a>
+          <button data-close-modal="pdf-viewer-modal" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xl">&times;</button>
+        </div>
+      </div>
+      <div id="pdf-canvas-container" class="flex-1 overflow-auto bg-slate-200 p-4 flex flex-col items-center justify-start">
+        <div id="pdf-loading" class="text-sm text-slate-600 py-10">กำลังโหลดเอกสาร PDF...</div>
+        <canvas id="pdf-render-canvas" class="hidden shadow-lg bg-white max-w-full"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { onAuthChanged, getJournals, createJournal, isAdminUser } from "./js/data-service.js";
+    import { renderNavbar, renderFooter, initAuthModal, openAuthModal, escapeHtml, sanitizeUrl } from "./js/ui-shared.js";
+    import { onLangChange, t } from "./js/i18n.js";
+
+    initAuthModal();
+    renderFooter();
+
+    let currentUser = null;
+    let pdfDoc = null;
+    let pdfPageNum = 1;
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+      if (id === "pdf-viewer-modal") pdfDoc = null;
+    }
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+    });
+
+    document.getElementById("open-add-journal-btn").addEventListener("click", () => {
+      if (!isAdminUser(currentUser)) return;
+      const monthInput = document.querySelector('#journal-form input[name="month"]');
+      if (monthInput && !monthInput.value) monthInput.value = new Date().toISOString().slice(0, 7);
+      openModal("journal-modal");
+    });
+
+    async function renderPdfPage(num) {
+      if (!pdfDoc) return;
+      const page = await pdfDoc.getPage(num);
+      const canvas = document.getElementById("pdf-render-canvas");
+      const ctx = canvas.getContext("2d");
+      const viewport = page.getViewport({ scale: 1.5 });
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      canvas.classList.remove("hidden");
+      document.getElementById("pdf-loading").classList.add("hidden");
+      document.getElementById("pdf-page-info").textContent = `${num} / ${pdfDoc.numPages}`;
+      document.getElementById("pdf-prev-btn").disabled = num <= 1;
+      document.getElementById("pdf-next-btn").disabled = num >= pdfDoc.numPages;
+      document.getElementById("pdf-canvas-container").scrollTop = 0;
+    }
+
+    document.getElementById("pdf-prev-btn").addEventListener("click", () => {
+      if (pdfPageNum > 1) {
+        pdfPageNum--;
+        renderPdfPage(pdfPageNum);
+      }
+    });
+    document.getElementById("pdf-next-btn").addEventListener("click", () => {
+      if (pdfDoc && pdfPageNum < pdfDoc.numPages) {
+        pdfPageNum++;
+        renderPdfPage(pdfPageNum);
+      }
+    });
+
+    async function openPdfModal(url, title) {
+      document.getElementById("pdf-viewer-title").textContent = title;
+      document.getElementById("pdf-viewer-download").href = url;
+      document.getElementById("pdf-viewer-newtab").href = url;
+      document.getElementById("pdf-render-canvas").classList.add("hidden");
+      const loadingEl = document.getElementById("pdf-loading");
+      loadingEl.textContent = "กำลังโหลดเอกสาร PDF (ไฟล์ขนาดใหญ่อาจใช้เวลาสักครู่)...";
+      loadingEl.classList.remove("hidden");
+      openModal("pdf-viewer-modal");
+
+      try {
+        pdfDoc = await window.pdfjsLib.getDocument(url).promise;
+        pdfPageNum = 1;
+        await renderPdfPage(1);
+      } catch (err) {
+        loadingEl.textContent = "ไม่สามารถแสดงตัวอย่าง PDF ได้ กรุณากดปุ่ม 'เปิดแท็บใหม่' หรือ 'ดาวน์โหลด PDF' ด้านบน";
+      }
+    }
+
+    async function loadJournals() {
+      const list = await getJournals();
+      const grid = document.getElementById("journals-grid");
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full p-8 bg-white rounded-2xl border border-slate-200 text-center text-sm text-slate-500">ยังไม่มีวารสาร</div>`;
+        return;
+      }
+      grid.innerHTML = list
+        .map(
+          (j) => `
+        <article class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-4">
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-[#4D2A7B]">${escapeHtml(t(j.issueLabel, j.issueLabelEn || j.issueLabel))}</span>
+              <span class="text-xs text-slate-400">${escapeHtml(j.authorName || "WOSM")}</span>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 leading-snug">${escapeHtml(j.title)}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(t(j.summary, j.summaryEn || j.summary))}</p>
+            <details class="pt-1">
+              <summary class="text-xs font-semibold text-amber-600 hover:text-amber-700 cursor-pointer">${t("อ่านบทสรุปเพิ่มเติม", "Read Summary")}</summary>
+              <p class="mt-2 p-3.5 rounded-xl bg-slate-50 border border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(t(j.content, j.contentEn || j.content))}</p>
+            </details>
+          </div>
+          ${
+            sanitizeUrl(j.referenceUrl)
+              ? `<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <button data-preview-pdf="${escapeHtml(sanitizeUrl(j.referenceUrl))}" data-preview-title="${escapeHtml(j.title)}" class="px-3.5 py-1.5 rounded-lg bg-[#4D2A7B] hover:bg-purple-900 text-white text-xs font-semibold transition">
+                    ${t("เปิดอ่าน PDF ในเว็บ", "Read PDF Online")}
+                  </button>
+                  <a href="${escapeHtml(sanitizeUrl(j.referenceUrl))}" download class="px-3.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+                    ${t("ดาวน์โหลด PDF ↓", "Download PDF ↓")}
+                  </a>
+                </div>`
+              : ""
+          }
+        </article>
+      `
+        )
+        .join("");
+
+      grid.querySelectorAll("[data-preview-pdf]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openPdfModal(btn.getAttribute("data-preview-pdf"), btn.getAttribute("data-preview-title"));
+        });
+      });
+    }
+
+    document.getElementById("journal-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdminUser(currentUser)) return;
+      const fd = new FormData(e.target);
+      await createJournal({
+        uid: currentUser.uid,
+        authorName: currentUser.profile?.fullName || currentUser.email,
+        issueLabel: fd.get("issueLabel"),
+        month: fd.get("month"),
+        title: fd.get("title"),
+        summary: fd.get("summary"),
+        content: fd.get("content"),
+        referenceUrl: fd.get("referenceUrl"),
+      });
+      e.target.reset();
+      closeModal("journal-modal");
+      await loadJournals();
+    });
+
+    onAuthChanged((user) => {
+      currentUser = user;
+      renderNavbar("journal", user);
+      const addBtn = document.getElementById("open-add-journal-btn");
+      if (isAdminUser(user)) addBtn.classList.remove("hidden");
+      else addBtn.classList.add("hidden");
+    });
+
+    onLangChange(() => loadJournals());
+    loadJournals();
+  </script>
+</body>
+</html>

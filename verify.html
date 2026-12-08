@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ตรวจสอบเกียรติบัตร - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-12 space-y-8">
+    <div class="text-center space-y-2">
+      <img src="assets/sgs-badge.png" alt="Scouts Go Solar Badge" class="w-16 h-16 mx-auto object-contain" />
+      <h1 data-i18n="verify.heading" class="text-2xl sm:text-3xl font-bold text-slate-900">ตรวจสอบความถูกต้องของเกียรติบัตร</h1>
+      <p data-i18n="verify.sub" class="text-sm text-slate-600">กรอกรหัสเกียรติบัตร Scouts Go Solar (เช่น SGS-2026-XXXXXX) เพื่อตรวจสอบข้อมูลผู้ได้รับใบประกาศ</p>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+      <form id="verify-form" class="flex flex-col sm:flex-row gap-3">
+        <input
+          type="text"
+          id="verify-input"
+          placeholder="กรอกรหัสเกียรติบัตร เช่น SGS-2026-XXXXXX"
+          required
+          class="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base uppercase focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none"
+        />
+        <button type="submit" data-i18n="verify.btn" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm sm:text-base transition shadow-sm shrink-0">
+          ตรวจสอบข้อมูล
+        </button>
+      </form>
+    </div>
+
+    <div id="verify-result" class="hidden"></div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { onAuthChanged, getCertificateById } from "./js/data-service.js";
+    import { renderNavbar, renderFooter, initAuthModal, formatThaiDate, escapeHtml } from "./js/ui-shared.js";
+    import { onLangChange, t } from "./js/i18n.js";
+
+    initAuthModal();
+    renderFooter();
+    onAuthChanged((user) => renderNavbar("verify", user));
+
+    const inputEl = document.getElementById("verify-input");
+    const resultEl = document.getElementById("verify-result");
+
+    async function performVerify(certId) {
+      const cleanId = (certId || "").trim().toUpperCase();
+      if (!cleanId) return;
+      inputEl.value = cleanId;
+
+      resultEl.classList.remove("hidden");
+      resultEl.innerHTML = `<div class="p-6 bg-white rounded-2xl border border-slate-200 text-center text-sm text-slate-500">กำลังตรวจสอบข้อมูล...</div>`;
+
+      const cert = await getCertificateById(cleanId);
+      if (!cert) {
+        resultEl.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center space-y-2">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl font-bold">✕</div>
+            <h2 class="text-lg font-bold text-rose-900">${t(`ไม่พบเกียรติบัตรรหัส "${escapeHtml(cleanId)}"`, `Certificate ID "${escapeHtml(cleanId)}" Not Found`)}</h2>
+            <p class="text-sm text-rose-700">${t("โปรดตรวจสอบความถูกต้องของรหัสอีกครั้ง หรือติดต่อผู้เรียนที่ออกใบประกาศ", "Please check the ID and try again, or contact the certificate holder.")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      resultEl.innerHTML = `
+        <div class="bg-white border-2 border-emerald-500 rounded-2xl p-6 sm:p-8 shadow-md space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl font-bold">✓</div>
+              <div>
+                <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Verified & Valid</div>
+                <h2 class="text-lg font-bold text-slate-900">${t("เกียรติบัตรถูกต้องและมีผลรับรอง", "Valid & Verified Certificate")}</h2>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">${escapeHtml(cert.certificateId)}</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div class="p-3 rounded-xl bg-slate-50">
+              <div class="text-xs text-slate-500">${t("ชื่อ - นามสกุล", "Full Name")}</div>
+              <div class="font-bold text-slate-900 text-base">${escapeHtml(cert.fullName)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <div class="text-xs text-slate-500">${t("ประเภท / กองลูกเสือ", "Scout Level / Unit")}</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(cert.scoutLevel)} • ${escapeHtml(cert.scoutUnit)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <div class="text-xs text-slate-500">${t("จังหวัด", "Province")}</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(cert.province)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <div class="text-xs text-slate-500">${t("หลักสูตร", "Course")}</div>
+              <div class="font-semibold text-slate-800">${escapeHtml(cert.courseTitle)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <div class="text-xs text-slate-500">${t("ผลการทดสอบ", "Assessment Score")}</div>
+              <div class="font-bold text-emerald-700">${cert.score}/${cert.total} ${t("คะแนน (ผ่านเกณฑ์)", "(Passed)")}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50">
+              <div class="text-xs text-slate-500">${t("วันที่ออกเกียรติบัตร", "Issue Date")}</div>
+              <div class="font-semibold text-slate-800">${formatThaiDate(cert.issuedAt)}</div>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <a href="certificate.html?id=${encodeURIComponent(cert.certificateId)}" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+              ${t("เปิดดูใบประกาศฉบับเต็ม →", "View Full Certificate →")}
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    document.getElementById("verify-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = inputEl.value.trim().toUpperCase();
+      if (val) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("id", val);
+        window.history.replaceState({}, "", url);
+        performVerify(val);
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialId = params.get("id");
+    if (initialId) {
+      performVerify(initialId);
+    }
+    onLangChange(() => {
+      if (inputEl.value.trim()) performVerify(inputEl.value.trim());
+    });
+  </script>
+</body>
+</html>

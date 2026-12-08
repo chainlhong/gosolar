@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คลังกิจกรรมลูกเสือ - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <!-- Page Header -->
+    <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-slate-950 rounded-3xl p-6 sm:p-10 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/15 text-slate-950 text-xs font-bold">
+          Scouts Go Solar • Activity Showcase
+        </div>
+        <h1 data-i18n="act.heading" class="text-2xl sm:text-4xl font-bold">คลังกิจกรรมลูกเสือ (อัปโหลดผลงาน)</h1>
+        <p data-i18n="act.sub" class="text-sm sm:text-base text-slate-900/90 leading-relaxed">
+          แบ่งปันภาพถ่ายและบันทึกผลการลงมือปฏิบัติจริง เช่น เตาอบพลังงานแสงอาทิตย์, SODIS, Solar Lunch และโครงงานชุมชนของกองลูกเสือคุณ
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0">
+        <button id="open-add-activity-btn" class="hidden px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm transition shadow">
+          + อัปโหลดกิจกรรม (Admin)
+        </button>
+        <a href="journal.html" class="px-5 py-3 rounded-xl bg-white/80 hover:bg-white text-slate-900 font-semibold text-sm transition">
+          ดูวารสาร &amp; คู่มือ PDF →
+        </a>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <section class="space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div>
+          <h2 data-i18n="act.listTitle" class="text-xl font-bold text-slate-900">ผลงานกิจกรรมที่อัปโหลดทั้งหมด</h2>
+          <p data-i18n="act.listSub" class="text-xs sm:text-sm text-slate-500">เลือกกรองตามบทเรียนของคู่มือ WOSM ได้ทันที</p>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="activity-filters">
+          <button data-filter="all" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">ทั้งหมด</button>
+          <button data-filter="module-1" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 1: Sun is Life</button>
+          <button data-filter="module-2" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 2: Impact</button>
+          <button data-filter="module-3" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 3: Uses</button>
+          <button data-filter="module-4" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 4: Go Solar</button>
+        </div>
+      </div>
+
+      <div id="activities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="p-6 bg-white rounded-2xl border border-slate-200 text-sm text-slate-500">กำลังโหลดกิจกรรม...</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: Add Activity -->
+  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
+      <div class="px-6 py-4 bg-amber-500 text-slate-950 flex items-center justify-between">
+        <h3 class="font-bold text-lg">อัปโหลดบันทึกกิจกรรม Scouts Go Solar</h3>
+        <button data-close-modal="activity-modal" class="w-8 h-8 rounded-full hover:bg-black/10 flex items-center justify-center text-xl">&times;</button>
+      </div>
+      <form id="activity-form" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อกิจกรรมที่ปฏิบัติ *</label>
+          <input type="text" name="title" required placeholder="เช่น ทำเตาอบพลังงานแสงอาทิตย์และอบข้าวโพด" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">หมวดบทเรียน WOSM *</label>
+            <select name="moduleId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-400 outline-none">
+              <option value="module-1">บทที่ 1: Sun is Life</option>
+              <option value="module-2">บทที่ 2: Impact of the Sun</option>
+              <option value="module-3">บทที่ 3: Uses of Solar Energy</option>
+              <option value="module-4">บทที่ 4: Go Solar</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่จัดกิจกรรม *</label>
+            <input type="date" name="activityDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด / ผลลัพธ์กิจกรรม *</label>
+          <textarea name="description" rows="3" required placeholder="เล่าประสบการณ์ อุณหภูมิที่วัดได้ หรือจำนวนผู้เข้าร่วม..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">อัปโหลดรูปภาพกิจกรรม (เลือกไฟล์จากเครื่อง)</label>
+          <input type="file" id="activity-image-file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100" />
+          <div id="activity-image-preview-wrap" class="hidden mt-2">
+            <img id="activity-image-preview" alt="Preview" class="h-32 rounded-xl object-cover border border-slate-200" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">หรือวางลิงก์รูปภาพจากเว็บ (เช่น sdgs.scout.org)</label>
+          <input type="url" name="imageUrlInput" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition shadow-sm">
+          บันทึกและเผยแพร่กิจกรรม
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { onAuthChanged, getActivityPosts, createActivityPost, isAdminUser } from "./js/data-service.js";
+    import { renderNavbar, renderFooter, initAuthModal, openAuthModal, escapeHtml, sanitizeUrl } from "./js/ui-shared.js";
+    import { onLangChange, t } from "./js/i18n.js";
+
+    initAuthModal();
+    renderFooter();
+
+    let currentUser = null;
+    let allActivities = [];
+    let activeFilter = "all";
+    let uploadedImageDataUrl = "";
+
+    const MODULE_LABELS = {
+      "module-1": "บทที่ 1: Sun is Life",
+      "module-2": "บทที่ 2: Impact of the Sun",
+      "module-3": "บทที่ 3: Uses of Solar Energy",
+      "module-4": "บทที่ 4: Go Solar",
+    };
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+    }
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+    });
+
+    document.getElementById("open-add-activity-btn").addEventListener("click", () => {
+      if (!currentUser) {
+        openAuthModal("login");
+        return;
+      }
+      const dateInput = document.querySelector('#activity-form input[name="activityDate"]');
+      if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      openModal("activity-modal");
+    });
+
+    document.getElementById("activity-image-file").addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) {
+        uploadedImageDataUrl = "";
+        document.getElementById("activity-image-preview-wrap").classList.add("hidden");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          uploadedImageDataUrl = canvas.toDataURL("image/jpeg", 0.78);
+          document.getElementById("activity-image-preview").src = uploadedImageDataUrl;
+          document.getElementById("activity-image-preview-wrap").classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function renderActivities() {
+      const grid = document.getElementById("activities-grid");
+      const filtered = activeFilter === "all" ? allActivities : allActivities.filter((a) => a.moduleId === activeFilter);
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full p-8 bg-white rounded-2xl border border-slate-200 text-center text-sm text-slate-500">ยังไม่มีกิจกรรมในหมวดนี้ — คลิก "+ อัปโหลดกิจกรรมที่ทำ" เพื่อแบ่งปันกิจกรรมแรก!</div>`;
+        return;
+      }
+      grid.innerHTML = filtered
+        .map(
+          (a) => `
+        <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+          ${
+            sanitizeUrl(a.imageUrl, true)
+              ? `<div class="h-44 bg-slate-100 overflow-hidden flex items-center justify-center">
+                  <img src="${escapeHtml(sanitizeUrl(a.imageUrl, true))}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" />
+                </div>`
+              : `<div class="h-32 bg-gradient-to-br from-amber-50 to-emerald-50 flex items-center justify-center">
+                  <img src="assets/sgs-badge.png" alt="SGS" class="w-16 h-16 opacity-80 object-contain" />
+                </div>`
+          }
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${escapeHtml(t(a.moduleLabel || MODULE_LABELS[a.moduleId] || "", a.moduleLabelEn || a.moduleLabel || ""))}</span>
+                <span class="text-[11px] text-slate-400">${escapeHtml(a.activityDate || "")}</span>
+              </div>
+              <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(t(a.title, a.titleEn || a.title))}</h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(t(a.description, a.descriptionEn || a.description))}</p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 text-xs text-slate-500">
+              <div class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || a.authorName))}</div>
+              <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || a.province))}</div>
+            </div>
+          </div>
+        </article>
+      `
+        )
+        .join("");
+    }
+
+    async function loadActivities() {
+      allActivities = await getActivityPosts();
+      renderActivities();
+    }
+
+    document.querySelectorAll("#activity-filters button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.getAttribute("data-filter");
+        document.querySelectorAll("#activity-filters button").forEach((b) => {
+          b.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100";
+        });
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white";
+        renderActivities();
+      });
+    });
+
+    document.getElementById("activity-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdminUser(currentUser)) return;
+      const fd = new FormData(e.target);
+      const moduleId = fd.get("moduleId");
+      const finalImageUrl = uploadedImageDataUrl || (fd.get("imageUrlInput") || "").trim();
+      await createActivityPost({
+        uid: currentUser.uid,
+        authorName: currentUser.profile?.fullName || currentUser.email,
+        scoutUnit: currentUser.profile?.scoutUnit,
+        province: currentUser.profile?.province,
+        moduleId,
+        moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+        title: fd.get("title"),
+        description: fd.get("description"),
+        activityDate: fd.get("activityDate"),
+        imageUrl: finalImageUrl,
+      });
+      e.target.reset();
+      uploadedImageDataUrl = "";
+      document.getElementById("activity-image-preview-wrap").classList.add("hidden");
+      closeModal("activity-modal");
+      await loadActivities();
+    });
+
+    function updateFilterLabels() {
+      const labels = {
+        all: t("ทั้งหมด", "All"),
+        "module-1": t("บทที่ 1: Sun is Life", "Module 1: Sun is Life"),
+        "module-2": t("บทที่ 2: Impact", "Module 2: Impact"),
+        "module-3": t("บทที่ 3: Uses", "Module 3: Uses"),
+        "module-4": t("บทที่ 4: Go Solar", "Module 4: Go Solar"),
+      };
+      document.querySelectorAll("#activity-filters button").forEach((b) => {
+        const f = b.getAttribute("data-filter");
+        if (labels[f]) b.textContent = labels[f];
+      });
+      const addBtn = document.getElementById("open-add-activity-btn");
+      if (addBtn) addBtn.textContent = t("+ อัปโหลดกิจกรรม (Admin)", "+ Upload Activity (Admin)");
+    }
+
+    onLangChange(() => {
+      updateFilterLabels();
+      renderActivities();
+    });
+
+    onAuthChanged((user) => {
+      currentUser = user;
+      renderNavbar("activities", user);
+      updateFilterLabels();
+      const addBtn = document.getElementById("open-add-activity-btn");
+      if (isAdminUser(user)) {
+        addBtn.classList.remove("hidden");
+      } else {
+        addBtn.classList.add("hidden");
+      }
+    });
+
+    loadActivities();
+  </script>
+</body>
+</html>

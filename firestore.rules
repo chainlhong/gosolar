@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'admin@scouts.org' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // User profiles and lesson progress (prevent self-elevation to admin)
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId
+                    && !('role' in request.resource.data);
+      allow update: if isSignedIn()
+                    && request.auth.uid == userId
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'uid']);
+    }
+
+    // Certificates:
+    // - Anyone can read/verify a certificate by ID (public verification)
+    // - Authenticated users can create their own certificate upon passing (>= 12/15)
+    match /certificates/{certId} {
+      allow read: if true;
+      allow create: if isSignedIn()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.score is int
+                    && request.resource.data.score >= 12
+                    && request.resource.data.fullName is string;
+      allow update, delete: if false;
+    }
+
+    // Monthly Journals (Admin-only write)
+    match /journals/{journalId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Scout Activity Posts (Admin-only write)
+    match /activity_posts/{postId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}

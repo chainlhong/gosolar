@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คลังคู่มือและวิธีทำกิจกรรม PDF - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <!-- Page Header -->
+    <div class="bg-gradient-to-r from-emerald-800 via-teal-900 to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-semibold">
+          Solafrica x WOSM • Official English PDF Manuals
+        </div>
+        <h1 data-i18n="manuals.heading" class="text-2xl sm:text-4xl font-bold">คลังคู่มือและแบบประดิษฐ์ PDF</h1>
+        <p data-i18n="manuals.sub" class="text-sm sm:text-base text-slate-200 leading-relaxed">
+          รวมเอกสารคู่มือหลัก (Handbook &amp; Workbook), เกมการ์ดความรู้ และวิธีประดิษฐ์อุปกรณ์พลังงานแสงอาทิตย์ DIY จาก Solafrica ครบทั้ง 25 ไฟล์ภาษาอังกฤษ
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0">
+        <a href="journal.html" data-i18n="manuals.toJournal" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow">
+          ไปหน้าวารสาร WOSM →
+        </a>
+        <a href="https://solafrica.ch/en/projects/scouts-go-solar-international/downloads/" data-i18n="manuals.source" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-sm transition">
+          ต้นฉบับ Solafrica ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Manuals Library -->
+    <section class="space-y-8">
+      <div id="solafrica-resources-root" class="space-y-8"></div>
+    </section>
+  </main>
+
+  <!-- Modal: In-page PDF Viewer -->
+  <div id="pdf-viewer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full h-[90vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="px-4 sm:px-5 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div id="pdf-viewer-title" class="font-bold text-sm sm:text-base truncate max-w-md">PDF Viewer</div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1 bg-slate-800 rounded-lg px-2 py-1 text-xs">
+            <button id="pdf-prev-btn" class="px-2 py-0.5 rounded hover:bg-slate-700 disabled:opacity-40">&larr;</button>
+            <span id="pdf-page-info" class="px-1.5 font-mono">1 / 1</span>
+            <button id="pdf-next-btn" class="px-2 py-0.5 rounded hover:bg-slate-700 disabled:opacity-40">&rarr;</button>
+          </div>
+          <a id="pdf-viewer-newtab" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">
+            เปิดแท็บใหม่ ↗
+          </a>
+          <a id="pdf-viewer-download" href="#" download class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+            ดาวน์โหลด PDF
+          </a>
+          <button data-close-modal="pdf-viewer-modal" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xl">&times;</button>
+        </div>
+      </div>
+      <div id="pdf-canvas-container" class="flex-1 overflow-auto bg-slate-200 p-4 flex flex-col items-center justify-start">
+        <div id="pdf-loading" class="text-sm text-slate-600 py-10">กำลังโหลดเอกสาร PDF...</div>
+        <canvas id="pdf-render-canvas" class="hidden shadow-lg bg-white max-w-full"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { onAuthChanged } from "./js/data-service.js";
+    import { SOLAFRICA_RESOURCES } from "./js/lessons-data.js";
+    import { renderNavbar, renderFooter, initAuthModal, escapeHtml } from "./js/ui-shared.js";
+    import { onLangChange, t } from "./js/i18n.js";
+
+    initAuthModal();
+    renderFooter();
+    onAuthChanged((user) => renderNavbar("manuals", user));
+
+    let pdfDoc = null;
+    let pdfPageNum = 1;
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("flex");
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add("hidden");
+      el.classList.remove("flex");
+      pdfDoc = null;
+    }
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.getAttribute("data-close-modal")));
+    });
+
+    async function renderPdfPage(num) {
+      if (!pdfDoc) return;
+      const page = await pdfDoc.getPage(num);
+      const canvas = document.getElementById("pdf-render-canvas");
+      const ctx = canvas.getContext("2d");
+      const viewport = page.getViewport({ scale: 1.5 });
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      canvas.classList.remove("hidden");
+      document.getElementById("pdf-loading").classList.add("hidden");
+      document.getElementById("pdf-page-info").textContent = `${num} / ${pdfDoc.numPages}`;
+      document.getElementById("pdf-prev-btn").disabled = num <= 1;
+      document.getElementById("pdf-next-btn").disabled = num >= pdfDoc.numPages;
+      document.getElementById("pdf-canvas-container").scrollTop = 0;
+    }
+
+    document.getElementById("pdf-prev-btn").addEventListener("click", () => {
+      if (pdfPageNum > 1) {
+        pdfPageNum--;
+        renderPdfPage(pdfPageNum);
+      }
+    });
+    document.getElementById("pdf-next-btn").addEventListener("click", () => {
+      if (pdfDoc && pdfPageNum < pdfDoc.numPages) {
+        pdfPageNum++;
+        renderPdfPage(pdfPageNum);
+      }
+    });
+
+    function renderResources() {
+      const catEnMap = {
+        "คู่มือหลักและแบบฝึกหัด (Handbooks & Workbooks)": "Handbooks & Workbooks",
+        "เกมและการ์ดการเรียนรู้ (Games & Cards)": "Games & Learning Cards",
+        "คู่มือประดิษฐ์และวิธีทำ (DIY Construction Manuals)": "DIY Construction Manuals",
+      };
+      const resRoot = document.getElementById("solafrica-resources-root");
+      resRoot.innerHTML = SOLAFRICA_RESOURCES.map(
+        (cat) => `
+        <div class="space-y-3">
+          <h2 class="text-lg sm:text-xl font-bold text-emerald-900 border-b border-slate-200 pb-2">${escapeHtml(t(cat.category, catEnMap[cat.category] || cat.category))}</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cat.items
+              .map(
+                (item) => `
+              <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
+                <div>
+                  <div class="font-bold text-slate-900 text-sm">${escapeHtml(item.title)}</div>
+                  <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(t(item.desc, item.descEn || item.desc))}</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                  <button data-preview-pdf="${escapeHtml(item.url)}" data-preview-title="${escapeHtml(item.title)}" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition">
+                    ${t("เปิดอ่านในเว็บ", "Read Online")}
+                  </button>
+                  <a href="${escapeHtml(item.url)}" download class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition">
+                    ${t("ดาวน์โหลด PDF ↓", "Download PDF ↓")}
+                  </a>
+                </div>
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+        </div>
+      `
+      ).join("");
+
+      resRoot.querySelectorAll("[data-preview-pdf]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const url = btn.getAttribute("data-preview-pdf");
+          const title = btn.getAttribute("data-preview-title");
+          document.getElementById("pdf-viewer-title").textContent = title;
+          document.getElementById("pdf-viewer-download").href = url;
+          document.getElementById("pdf-viewer-newtab").href = url;
+          document.getElementById("pdf-render-canvas").classList.add("hidden");
+          const loadingEl = document.getElementById("pdf-loading");
+          loadingEl.textContent = t("กำลังโหลดเอกสาร PDF...", "Loading PDF document...");
+          loadingEl.classList.remove("hidden");
+          openModal("pdf-viewer-modal");
+
+          try {
+            pdfDoc = await window.pdfjsLib.getDocument(url).promise;
+            pdfPageNum = 1;
+            await renderPdfPage(1);
+          } catch (err) {
+            loadingEl.textContent = t(
+              "ไม่สามารถแสดงตัวอย่าง PDF ได้ กรุณากดปุ่ม 'เปิดแท็บใหม่' หรือ 'ดาวน์โหลด PDF' ด้านบน",
+              "Unable to preview PDF inline. Please use 'Open in New Tab' or 'Download PDF' above."
+            );
+          }
+        });
+      });
+    }
+
+    renderResources();
+    onLangChange(() => renderResources());
+  </script>
+</body>
+</html>

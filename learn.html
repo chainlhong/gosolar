@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>บทเรียนออนไลน์ - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+    <!-- Login Prompt Banner if guest -->
+    <div id="guest-banner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div id="guest-banner-text" class="text-sm text-amber-900">
+        <strong>คุณยังไม่ได้เข้าสู่ระบบ:</strong> สามารถอ่านเนื้อหาได้ทันที แต่กรุณาเข้าสู่ระบบหรือลงทะเบียนเพื่อบันทึกความคืบหน้า ทำแบบทดสอบ และออกใบประกาศนียบัตร
+      </div>
+      <div class="flex gap-2 shrink-0">
+        <button data-guest-auth="login" id="guest-login-btn" class="px-3.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-semibold hover:bg-amber-100">เข้าสู่ระบบ</button>
+        <button data-guest-auth="register" id="guest-reg-btn" class="px-3.5 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold hover:bg-amber-600">ลงทะเบียน</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- Sidebar -->
+      <aside class="lg:col-span-4 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 id="sidebar-progress-title" class="font-bold text-slate-900">ความคืบหน้าหลักสูตร</h2>
+            <span id="progress-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">0/4 บท</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-4">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div id="sidebar-nav" class="space-y-2"></div>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <section class="lg:col-span-8">
+        <div id="content-area" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { onAuthChanged, markModuleCompleted, submitQuizResult } from "./js/data-service.js";
+    import { COURSE_INFO, MODULES, QUIZ_QUESTIONS } from "./js/lessons-data.js";
+    import { renderNavbar, renderFooter, initAuthModal, openAuthModal, escapeHtml } from "./js/ui-shared.js";
+    import { getLang, onLangChange, t, MODULE_EN } from "./js/i18n.js";
+
+    initAuthModal();
+    renderFooter();
+
+    let currentUser = null;
+    const params = new URLSearchParams(window.location.search);
+    let activeView = params.get("module") || "module-1"; // "module-1".."module-4" or "quiz"
+
+    document.querySelectorAll("[data-guest-auth]").forEach((btn) => {
+      btn.addEventListener("click", () => openAuthModal(btn.getAttribute("data-guest-auth")));
+    });
+
+    function getCompletedList() {
+      return currentUser?.profile?.completedModules || [];
+    }
+
+    function updateStaticLearnText() {
+      const gbText = document.getElementById("guest-banner-text");
+      if (gbText) {
+        gbText.innerHTML = t(
+          "<strong>คุณยังไม่ได้เข้าสู่ระบบ:</strong> สามารถอ่านเนื้อหาได้ทันที แต่กรุณาเข้าสู่ระบบหรือลงทะเบียนเพื่อบันทึกความคืบหน้า ทำแบบทดสอบ และออกใบประกาศนียบัตร",
+          "<strong>Not logged in:</strong> You can browse lessons freely, but please login or register to save progress, take the final quiz, and earn your certificate."
+        );
+      }
+      const glb = document.getElementById("guest-login-btn");
+      if (glb) glb.textContent = t("เข้าสู่ระบบ", "Login");
+      const grb = document.getElementById("guest-reg-btn");
+      if (grb) grb.textContent = t("ลงทะเบียน", "Register");
+      const spt = document.getElementById("sidebar-progress-title");
+      if (spt) spt.textContent = t("ความคืบหน้าหลักสูตร", "Course Progress");
+    }
+
+    function renderSidebar() {
+      updateStaticLearnText();
+      const isEn = getLang() === "en";
+      const completed = getCompletedList();
+      const pct = Math.round((completed.length / MODULES.length) * 100);
+      document.getElementById("progress-badge").textContent = `${completed.length}/${MODULES.length} ${t("บท", "Modules")}`;
+      document.getElementById("progress-bar").style.width = `${pct}%`;
+
+      const nav = document.getElementById("sidebar-nav");
+      const moduleButtons = MODULES.map((m) => {
+        const en = MODULE_EN[m.id] || {};
+        const isDone = completed.includes(m.id);
+        const isActive = activeView === m.id;
+        return `
+          <button data-select-view="${m.id}" class="w-full text-left p-3 rounded-xl border transition flex items-center justify-between gap-2 ${
+            isActive
+              ? "bg-amber-50 border-amber-400 text-amber-950"
+              : "bg-white border-slate-200 hover:bg-slate-50 text-slate-700"
+          }">
+            <div>
+              <div class="text-xs font-semibold ${isActive ? "text-amber-700" : "text-slate-400"}">${isEn ? en.badge : m.badge} • ${m.englishTitle}</div>
+              <div class="text-sm font-bold leading-snug">${isEn ? en.title : m.title}</div>
+            </div>
+            <span class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+              isDone ? "bg-emerald-500 text-white" : "bg-slate-100 text-slate-400"
+            }">
+              ${isDone ? "✓" : m.number}
+            </span>
+          </button>
+        `;
+      }).join("");
+
+      const allDone = completed.length === MODULES.length;
+      const quizPassed = currentUser?.profile?.quizPassed;
+      const quizBtn = `
+        <button data-select-view="quiz" class="w-full text-left p-3.5 rounded-xl border transition flex items-center justify-between gap-2 mt-3 ${
+          activeView === "quiz"
+            ? "bg-slate-900 border-slate-900 text-white"
+            : "bg-slate-50 border-slate-300 hover:bg-slate-100 text-slate-800"
+        }">
+          <div>
+            <div class="text-xs font-semibold ${activeView === "quiz" ? "text-amber-400" : "text-amber-600"}">${t("แบบทดสอบวัดผล", "Final Assessment")}</div>
+            <div class="text-sm font-bold">${t("ข้อสอบท้ายบทเรียน (15 ข้อ)", "Final Quiz (15 Questions)")}</div>
+          </div>
+          <span class="text-xs px-2 py-1 rounded-lg font-semibold ${
+            quizPassed
+              ? "bg-emerald-500 text-white"
+              : allDone
+              ? "bg-amber-400 text-slate-950"
+              : "bg-slate-200 text-slate-500"
+          }">
+            ${quizPassed ? t("ผ่านแล้ว", "Passed") : allDone ? t("พร้อมสอบ", "Ready") : t("ล็อก", "Locked")}
+          </span>
+        </button>
+      `;
+
+      nav.innerHTML = moduleButtons + quizBtn;
+      nav.querySelectorAll("[data-select-view]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeView = btn.getAttribute("data-select-view");
+          renderSidebar();
+          renderMainContent();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+    }
+
+    function renderMainContent() {
+      const container = document.getElementById("content-area");
+      if (activeView === "quiz") {
+        renderQuizView(container);
+        return;
+      }
+
+      const mod = MODULES.find((m) => m.id === activeView) || MODULES[0];
+      const completed = getCompletedList();
+      const isDone = completed.includes(mod.id);
+      const nextMod = MODULES[mod.number] || null;
+
+      container.innerHTML = `
+        <div class="space-y-6">
+          <div class="border-b border-slate-200 pb-5">
+            <div class="flex flex-wrap items-center gap-2 mb-2">
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">${mod.badge} • ${mod.englishTitle}</span>
+              <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">${mod.sdg[0]}</span>
+              <span class="text-xs text-slate-500 ml-auto">เวลาเรียนโดยประมาณ ${mod.duration}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">${mod.title}</h1>
+            <p class="text-slate-600 mt-2 text-sm sm:text-base">${mod.summary}</p>
+          </div>
+
+          <div class="bg-sky-50 border border-sky-100 rounded-xl p-4">
+            <h3 class="font-bold text-sky-900 text-sm mb-2">จุดประสงค์การเรียนรู้</h3>
+            <ul class="list-disc list-inside space-y-1 text-sm text-sky-800">
+              ${mod.objectives.map((o) => `<li>${o}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div class="space-y-6">
+            ${mod.sections
+              .map(
+                (sec) => `
+              <div class="space-y-3">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">${sec.heading}</h2>
+                ${sec.body ? `<p class="text-slate-700 leading-relaxed text-sm sm:text-base">${sec.body}</p>` : ""}
+                ${
+                  sec.highlight
+                    ? `<div class="p-4 rounded-xl bg-amber-50 border-l-4 border-amber-500 text-amber-900 text-sm">
+                        <strong>เกร็ดความรู้ WOSM:</strong> ${sec.highlight}
+                      </div>`
+                    : ""
+                }
+                ${
+                  sec.activities
+                    ? `<div class="grid grid-cols-1 gap-4 pt-1">
+                        ${sec.activities
+                          .map(
+                            (act) => `
+                          <details class="group rounded-2xl bg-slate-50 border border-slate-200 open:bg-white open:border-amber-300 open:shadow-sm transition" open>
+                            <summary class="p-4 cursor-pointer list-none flex flex-wrap items-center justify-between gap-2">
+                              <div>
+                                <div class="font-bold text-slate-900 text-sm sm:text-base">${act.name}</div>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-0.5">${act.desc}</p>
+                              </div>
+                              <div class="flex items-center gap-2 shrink-0">
+                                ${act.duration ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">⏱ ${act.duration}</span>` : ""}
+                                ${act.ageGroup ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800">${act.ageGroup}</span>` : ""}
+                              </div>
+                            </summary>
+                            ${
+                              act.materials || act.steps
+                                ? `<div class="px-4 pb-4 pt-2 border-t border-slate-200/80 space-y-3 text-xs sm:text-sm">
+                                    ${
+                                      act.materials
+                                        ? `<div>
+                                            <div class="font-bold text-slate-800 mb-1">อุปกรณ์ที่ใช้:</div>
+                                            <div class="flex flex-wrap gap-1.5">
+                                              ${act.materials.map((m) => `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs">${m}</span>`).join("")}
+                                            </div>
+                                          </div>`
+                                        : ""
+                                    }
+                                    ${
+                                      act.steps
+                                        ? `<div>
+                                            <div class="font-bold text-slate-800 mb-1">ขั้นตอนการทำกิจกรรม:</div>
+                                            <ol class="list-decimal list-inside space-y-1 text-slate-700 leading-relaxed">
+                                              ${act.steps.map((st) => `<li>${st}</li>`).join("")}
+                                            </ol>
+                                          </div>`
+                                        : ""
+                                    }
+                                    ${
+                                      act.learningOutcome
+                                        ? `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+                                            <strong>สิ่งที่ได้เรียนรู้:</strong> ${act.learningOutcome}
+                                          </div>`
+                                        : ""
+                                    }
+                                    ${
+                                      act.pdfUrl || act.templateUrl
+                                        ? `<div class="flex flex-wrap gap-2 pt-1">
+                                            ${
+                                              act.pdfUrl
+                                                ? `<a href="${act.pdfUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#4D2A7B] hover:bg-purple-900 text-white text-xs font-semibold transition">
+                                                    ดาวน์โหลดคู่มือวิธีทำ PDF (Solafrica) ↗
+                                                  </a>`
+                                                : ""
+                                            }
+                                            ${
+                                              act.templateUrl
+                                                ? `<a href="${act.templateUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold transition">
+                                                    ไฟล์แบบพิมพ์ / การ์ดประกอบกิจกรรม ↗
+                                                  </a>`
+                                                : ""
+                                            }
+                                          </div>`
+                                        : ""
+                                    }
+                                  </div>`
+                                : ""
+                            }
+                          </details>
+                        `
+                          )
+                          .join("")}
+                      </div>`
+                    : ""
+                }
+              </div>
+            `
+              )
+              .join("")}
+          </div>
+
+          <!-- Mini Quick Check -->
+          <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-400">ทบทวนความเข้าใจประจำบท</div>
+            <div class="font-semibold text-sm sm:text-base">${mod.quickCheck.question}</div>
+            <div class="space-y-2" id="quick-check-options">
+              ${mod.quickCheck.options
+                .map(
+                  (opt, idx) => `
+                <button data-qc-idx="${idx}" class="w-full text-left px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm transition">
+                  ${opt}
+                </button>
+              `
+                )
+                .join("")}
+            </div>
+            <div id="quick-check-feedback" class="hidden text-xs sm:text-sm p-3 rounded-xl"></div>
+          </div>
+
+          <!-- Completion Bar -->
+          <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <button id="mark-complete-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm transition ${
+              isDone
+                ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+            }">
+              ${isDone ? t("✓ เรียนจบบทนี้แล้ว", "✓ Module Completed") : t("ทำเครื่องหมายว่าเรียนจบบทนี้", "Mark Module as Completed")}
+            </button>
+
+            <button id="next-step-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition">
+              ${nextMod ? t(`ไปบทที่ ${nextMod.number}: ${nextMod.englishTitle} →`, `Next: Module ${nextMod.number} (${nextMod.englishTitle}) →`) : t("ไปหน้าแบบทดสอบท้ายบทเรียน →", "Go to Final Quiz →")}
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Quick Check handler
+      const qcFeedback = document.getElementById("quick-check-feedback");
+      document.querySelectorAll("[data-qc-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-qc-idx"));
+          const isCorrect = idx === mod.quickCheck.answerIndex;
+          qcFeedback.classList.remove("hidden");
+          qcFeedback.className = isCorrect
+            ? "text-xs sm:text-sm p-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200"
+            : "text-xs sm:text-sm p-3 rounded-xl bg-rose-500/20 border border-rose-400 text-rose-200";
+          qcFeedback.innerHTML = `<strong>${isCorrect ? "ถูกต้อง!" : "ยังไม่ถูกต้อง:"}</strong> ${mod.quickCheck.explanation}`;
+        });
+      });
+
+      // Mark complete handler
+      document.getElementById("mark-complete-btn").addEventListener("click", async () => {
+        if (!currentUser) {
+          openAuthModal("login");
+          return;
+        }
+        if (isDone) return;
+        await markModuleCompleted(currentUser.uid, mod.id);
+      });
+
+      document.getElementById("next-step-btn").addEventListener("click", () => {
+        activeView = nextMod ? nextMod.id : "quiz";
+        renderSidebar();
+        renderMainContent();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    function renderQuizView(container) {
+      if (!currentUser) {
+        container.innerHTML = `
+          <div class="text-center py-12 space-y-4">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl font-bold">!</div>
+            <h2 class="text-xl font-bold text-slate-900">กรุณาเข้าสู่ระบบก่อนทำแบบทดสอบ</h2>
+            <p class="text-sm text-slate-600 max-w-md mx-auto">ระบบต้องใช้ชื่อ-นามสกุลและข้อมูลกองลูกเสือของคุณเพื่อบันทึกคะแนนและออกเกียรติบัตรออนไลน์</p>
+            <div class="flex justify-center gap-3">
+              <button id="quiz-login-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm">เข้าสู่ระบบ</button>
+              <button id="quiz-reg-btn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm">ลงทะเบียนใหม่</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("quiz-login-btn").addEventListener("click", () => openAuthModal("login"));
+        document.getElementById("quiz-reg-btn").addEventListener("click", () => openAuthModal("register"));
+        return;
+      }
+
+      const completed = getCompletedList();
+      if (completed.length < MODULES.length) {
+        container.innerHTML = `
+          <div class="text-center py-12 space-y-4">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center text-2xl font-bold">🔒</div>
+            <h2 class="text-xl font-bold text-slate-900">แบบทดสอบยังถูกล็อกอยู่</h2>
+            <p class="text-sm text-slate-600 max-w-md mx-auto">
+              กรุณาศึกษาและกด "ทำเครื่องหมายว่าเรียนจบบทนี้" ให้ครบทั้ง 4 บทเรียนก่อนเข้าทำแบบทดสอบ
+              (ปัจจุบันเรียนจบแล้ว ${completed.length}/4 บท)
+            </p>
+            <button id="back-to-lessons-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm">
+              กลับไปเรียนต่อ
+            </button>
+          </div>
+        `;
+        document.getElementById("back-to-lessons-btn").addEventListener("click", () => {
+          const nextUnfinished = MODULES.find((m) => !completed.includes(m.id)) || MODULES[0];
+          activeView = nextUnfinished.id;
+          renderSidebar();
+          renderMainContent();
+        });
+        return;
+      }
+
+      if (currentUser.profile?.certificateId) {
+        container.innerHTML = `
+          <div class="text-center py-10 space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">✓</div>
+            <h2 class="text-2xl font-bold text-slate-900">คุณสอบผ่านหลักสูตร Scouts Go Solar แล้ว!</h2>
+            <p class="text-sm text-slate-600">
+              คะแนนสูงสุด: <strong>${currentUser.profile.quizScore}/${currentUser.profile.quizTotal}</strong> คะแนน<br/>
+              รหัสเกียรติบัตร: <strong class="text-emerald-700">${escapeHtml(currentUser.profile.certificateId)}</strong>
+            </p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <a href="certificate.html?id=${encodeURIComponent(currentUser.profile.certificateId)}" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">
+                เปิดดู / ดาวน์โหลดเกียรติบัตร
+              </a>
+              <a href="verify.html?id=${encodeURIComponent(currentUser.profile.certificateId)}" class="px-6 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold text-sm">
+                หน้าตรวจสอบเกียรติบัตร
+              </a>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <form id="final-quiz-form" class="space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <h1 class="text-2xl font-bold text-slate-900">แบบทดสอบวัดความรู้ท้ายบทเรียน</h1>
+            <p class="text-sm text-slate-600 mt-1">
+              จำนวน ${COURSE_INFO.totalQuestions} ข้อ • เกณฑ์ผ่าน ${COURSE_INFO.passingScore}/${COURSE_INFO.totalQuestions} คะแนน (80%) เพื่อรับเกียรติบัตรออนไลน์
+            </p>
+          </div>
+
+          <div id="quiz-result-box" class="hidden p-4 rounded-xl border"></div>
+
+          <div class="space-y-5">
+            ${QUIZ_QUESTIONS.map(
+              (q, qIdx) => `
+              <div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                <div class="font-bold text-slate-900 text-sm sm:text-base">${qIdx + 1}. ${q.question}</div>
+                <div class="space-y-2">
+                  ${q.options
+                    .map(
+                      (opt, oIdx) => `
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-white border border-slate-200 hover:border-amber-400 cursor-pointer text-sm">
+                      <input type="radio" name="q_${q.id}" value="${oIdx}" required class="mt-1 accent-amber-500" />
+                      <span>${opt}</span>
+                    </label>
+                  `
+                    )
+                    .join("")}
+                </div>
+              </div>
+            `
+            ).join("")}
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-base transition shadow-md">
+            ส่งคำตอบและตรวจคะแนน
+          </button>
+        </form>
+      `;
+
+      document.getElementById("final-quiz-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        let score = 0;
+        QUIZ_QUESTIONS.forEach((q) => {
+          const ans = Number(fd.get(`q_${q.id}`));
+          if (ans === q.answer) score++;
+        });
+        const total = QUIZ_QUESTIONS.length;
+        const passed = score >= COURSE_INFO.passingScore;
+
+        const res = await submitQuizResult(currentUser.uid, { score, total, passed });
+        const box = document.getElementById("quiz-result-box");
+        box.classList.remove("hidden");
+
+        if (passed) {
+          box.className = "p-5 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-900 space-y-2";
+          box.innerHTML = `
+            <div class="font-bold text-lg">ยินดีด้วย! คุณสอบผ่าน (${score}/${total} คะแนน)</div>
+            <p class="text-sm">ระบบได้ออกเกียรติบัตรรหัส <strong>${escapeHtml(res.certificateId)}</strong> ให้คุณเรียบร้อยแล้ว</p>
+            <a href="certificate.html?id=${encodeURIComponent(res.certificateId)}" class="inline-block mt-2 px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">
+              เปิดดูเกียรติบัตรทันที →
+            </a>
+          `;
+          box.scrollIntoView({ behavior: "smooth" });
+        } else {
+          box.className = "p-5 rounded-xl border bg-rose-50 border-rose-300 text-rose-900";
+          box.innerHTML = `
+            <div class="font-bold text-base">คุณได้ ${score}/${total} คะแนน (เกณฑ์ผ่านคือ ${COURSE_INFO.passingScore} คะแนน)</div>
+            <p class="text-sm mt-1">สามารถทบทวนเนื้อหาและลองทำแบบทดสอบใหม่อีกครั้งได้ทันที</p>
+          `;
+          box.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+
+    onLangChange(() => {
+      renderSidebar();
+      renderMainContent();
+    });
+
+    onAuthChanged((user) => {
+      currentUser = user;
+      renderNavbar("learn", user);
+      const guestBanner = document.getElementById("guest-banner");
+      if (user) guestBanner.classList.add("hidden");
+      else guestBanner.classList.remove("hidden");
+      renderSidebar();
+      renderMainContent();
+    });
+  </script>
+</body>
+</html>
