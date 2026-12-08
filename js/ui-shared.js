@@ -180,10 +180,14 @@ export function renderFooter() {
         </div>
         <div>
           <h3 class="text-white font-semibold mb-3 text-sm uppercase tracking-wider">${t("เป้าหมาย SDGs ที่เกี่ยวข้อง", "Related SDGs")}</h3>
-          <div class="flex flex-wrap gap-2 text-xs">
+          <div class="flex flex-wrap gap-2 text-xs mb-3">
             <span class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">${t("SDG 7: พลังงานสะอาด", "SDG 7: Clean Energy")}</span>
             <span class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${t("SDG 13: รับมือโลกร้อน", "SDG 13: Climate Action")}</span>
-            <span class="px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30">WOSM Earth Tribe</span>
+          </div>
+          <div class="inline-flex items-center gap-3 bg-white/95 px-3 py-1.5 rounded-xl">
+            <img src="assets/earth-tribe.png" alt="Earth Tribe" class="h-6 object-contain" />
+            <span class="h-4 w-px bg-slate-200"></span>
+            <img src="assets/scouts-for-sdgs.png" alt="Scouts for SDGs" class="h-4 object-contain" />
           </div>
         </div>
       </div>
