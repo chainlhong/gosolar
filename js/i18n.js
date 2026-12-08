@@ -123,6 +123,30 @@ export const UI_DICT = {
   },
   "act.listTitle": { th: "ผลงานกิจกรรมที่อัปโหลดทั้งหมด", en: "Published Activities" },
   "act.listSub": { th: "เลือกกรองตามบทเรียนของคู่มือ WOSM ได้ทันที", en: "Filter by WOSM Handbook module" },
+
+  // Earth Tribe & WOSM Story Section
+  "earth.badge": { th: "WOSM Better World Framework", en: "WOSM Better World Framework" },
+  "earth.title": { th: "รู้จัก Earth Tribe และเรื่องราว Scouts Go Solar", en: "About Earth Tribe & Scouts Go Solar" },
+  "earth.sub": {
+    th: "Scouts Go Solar เป็นหนึ่งในเส้นทางหลักของโครงการ Earth Tribe จากองค์การลูกเสือโลก (WOSM) เพื่อสร้างเยาวชนผู้นำด้านสิ่งแวดล้อมและพลังงานสะอาด",
+    en: "Scouts Go Solar is a core challenge under WOSM's Earth Tribe initiative, empowering youth to champion clean energy and climate action.",
+  },
+  "earth.c1Title": { th: "Earth Tribe 3 เส้นทางหลัก", en: "3 Earth Tribe Challenges" },
+  "earth.c1Desc": {
+    th: "ประกอบด้วย Scouts Go Solar (ร่วมกับ Solafrica), Champions for Nature (ร่วมกับ WWF) และ Tide Turners Plastic (ร่วมกับ UNEP) เพื่อบรรลุเป้าหมาย SDGs",
+    en: "Includes Scouts Go Solar (with Solafrica), Champions for Nature (with WWF), and Tide Turners Plastic (with UNEP) supporting the UN SDGs.",
+  },
+  "earth.c2Title": { th: "จากสวิตเซอร์แลนด์สู่ประเทศไทย", en: "From KISC to Thailand" },
+  "earth.c2Desc": {
+    th: "เริ่มต้นที่ศูนย์ลูกเสือโลก Kandersteg (KISC) สวิตเซอร์แลนด์ ก่อนขยายเป็น Regional Training ทั่วโลก รวมถึงค่ายลูกเสือวชิราวุธ จ.ชลบุรี (พ.ค. 2024)",
+    en: "Started at Kandersteg International Scout Centre (KISC) in Switzerland and expanded into Regional Trainings, including Chon Buri, Thailand (May 2024).",
+  },
+  "earth.c3Title": { th: "เส้นทาง Solar Ambassador", en: "Solar Ambassador Path" },
+  "earth.c3Desc": {
+    th: "เรียนรู้ครบ 4 หมวด → ลงมือทำโครงงานพลังงานแสงอาทิตย์ในชุมชน → บันทึกผลและชั่วโมงจิตอาสาบนแพลตฟอร์ม sdgs.scout.org",
+    en: "Complete all 4 modules → Lead a community solar project → Log your impact and service hours on sdgs.scout.org.",
+  },
+  "earth.sdgLink": { th: "เยี่ยมชมโครงการ Earth Tribe บน scout.org ↗", en: "Explore Earth Tribe on scout.org ↗" },
 };
 
 export const MODULE_EN = {
