@@ -26,7 +26,7 @@ export const firebaseConfig = {
  * (สามารถเพิ่มอีเมลของคุณเองลงในรายการนี้ได้)
  */
 export const ADMIN_EMAILS = [
-  "admin@scouts.org",
+  "chainlhong@gmail.com",
 ];
 
 export function isFirebaseConfigured() {
