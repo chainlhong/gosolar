@@ -29,14 +29,34 @@
         </p>
       </div>
       <div class="flex flex-wrap gap-3 shrink-0">
-        <button id="open-add-activity-btn" class="hidden px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm transition shadow">
-          + อัปโหลดกิจกรรม (Admin)
+        <button id="open-add-activity-btn" class="px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm transition shadow">
+          + อัปโหลดกิจกรรมของฉัน
         </button>
         <a href="journal.html" class="px-5 py-3 rounded-xl bg-white/80 hover:bg-white text-slate-900 font-semibold text-sm transition">
           ดูวารสาร &amp; คู่มือ PDF →
         </a>
       </div>
     </div>
+
+    <!-- Activity Dashboard Stats -->
+    <section id="activity-dashboard" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div id="stat-lbl-total" class="text-xs font-semibold text-slate-500">กิจกรรมที่เผยแพร่แล้ว</div>
+        <div id="stat-val-total" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div id="stat-lbl-units" class="text-xs font-semibold text-slate-500">กองลูกเสือที่เข้าร่วม</div>
+        <div id="stat-val-units" class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-1">0</div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div id="stat-lbl-provinces" class="text-xs font-semibold text-slate-500">จังหวัดที่ร่วมกิจกรรม</div>
+        <div id="stat-val-provinces" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</div>
+      </div>
+      <div id="stat-pending-card" class="hidden bg-amber-50 rounded-2xl border border-amber-300 p-4 shadow-sm">
+        <div id="stat-lbl-pending" class="text-xs font-semibold text-amber-800">รออนุมัติ (Admin)</div>
+        <div id="stat-val-pending" class="text-2xl sm:text-3xl font-bold text-amber-700 mt-1">0</div>
+      </div>
+    </section>
 
     <!-- Filter Bar -->
     <section class="space-y-5">
@@ -52,6 +72,7 @@
           <button data-filter="module-2" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 2: Impact</button>
           <button data-filter="module-3" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 3: Uses</button>
           <button data-filter="module-4" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 4: Go Solar</button>
+          <button data-filter="pending" id="filter-pending-btn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 hover:bg-amber-200">รออนุมัติ</button>
         </div>
       </div>
 
@@ -113,7 +134,14 @@
   <div id="footer-root"></div>
 
   <script type="module">
-    import { onAuthChanged, getActivityPosts, createActivityPost, isAdminUser } from "./js/data-service.js";
+    import {
+      onAuthChanged,
+      getActivityPosts,
+      createActivityPost,
+      approveActivityPost,
+      deleteActivityPost,
+      isAdminUser,
+    } from "./js/data-service.js";
     import { renderNavbar, renderFooter, initAuthModal, openAuthModal, escapeHtml, sanitizeUrl } from "./js/ui-shared.js";
     import { onLangChange, t } from "./js/i18n.js";
 
@@ -185,23 +213,55 @@
     });
 
     function renderActivities() {
+      const admin = isAdminUser(currentUser);
+      const approved = allActivities.filter((a) => (a.status || "approved") === "approved");
+      const pending = allActivities.filter((a) => a.status === "pending");
+
+      // Update dashboard stats
+      document.getElementById("stat-val-total").textContent = approved.length;
+      document.getElementById("stat-val-units").textContent = new Set(approved.map((a) => a.scoutUnit).filter(Boolean)).size;
+      document.getElementById("stat-val-provinces").textContent = new Set(approved.map((a) => a.province).filter(Boolean)).size;
+      document.getElementById("stat-val-pending").textContent = pending.length;
+
+      // Visible list: Admin sees all; owner sees their own pending; others see approved only
+      const visibleList = allActivities.filter((a) => {
+        const st = a.status || "approved";
+        if (st === "approved") return true;
+        if (admin) return true;
+        if (currentUser && a.uid === currentUser.uid) return true;
+        return false;
+      });
+
+      const filtered =
+        activeFilter === "all"
+          ? visibleList
+          : activeFilter === "pending"
+          ? visibleList.filter((a) => a.status === "pending")
+          : visibleList.filter((a) => a.moduleId === activeFilter);
+
       const grid = document.getElementById("activities-grid");
-      const filtered = activeFilter === "all" ? allActivities : allActivities.filter((a) => a.moduleId === activeFilter);
       if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full p-8 bg-white rounded-2xl border border-slate-200 text-center text-sm text-slate-500">ยังไม่มีกิจกรรมในหมวดนี้ — คลิก "+ อัปโหลดกิจกรรมที่ทำ" เพื่อแบ่งปันกิจกรรมแรก!</div>`;
+        grid.innerHTML = `<div class="col-span-full p-8 bg-white rounded-2xl border border-slate-200 text-center text-sm text-slate-500">${t(
+          'ยังไม่มีกิจกรรมในหมวดนี้ — คลิก "+ อัปโหลดกิจกรรมของฉัน" เพื่อแบ่งปันกิจกรรมแรก!',
+          'No activities in this category yet — click "+ Upload My Activity" to share!'
+        )}</div>`;
         return;
       }
       grid.innerHTML = filtered
         .map(
-          (a) => `
-        <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+          (a) => {
+            const isPending = a.status === "pending";
+            return `
+        <article class="bg-white rounded-2xl border ${isPending ? "border-amber-400 ring-2 ring-amber-200" : "border-slate-200"} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
           ${
             sanitizeUrl(a.imageUrl, true)
-              ? `<div class="h-44 bg-slate-100 overflow-hidden flex items-center justify-center">
+              ? `<div class="h-44 bg-slate-100 overflow-hidden flex items-center justify-center relative">
                   <img src="${escapeHtml(sanitizeUrl(a.imageUrl, true))}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" />
+                  ${isPending ? `<span class="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold shadow">${t("รออนุมัติ", "Pending Approval")}</span>` : ""}
                 </div>`
-              : `<div class="h-32 bg-gradient-to-br from-amber-50 to-emerald-50 flex items-center justify-center">
+              : `<div class="h-32 bg-gradient-to-br from-amber-50 to-emerald-50 flex items-center justify-center relative">
                   <img src="assets/sgs-badge.png" alt="SGS" class="w-16 h-16 opacity-80 object-contain" />
+                  ${isPending ? `<span class="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold shadow">${t("รออนุมัติ", "Pending Approval")}</span>` : ""}
                 </div>`
           }
           <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
@@ -213,15 +273,45 @@
               <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(t(a.title, a.titleEn || a.title))}</h3>
               <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(t(a.description, a.descriptionEn || a.description))}</p>
             </div>
-            <div class="pt-3 border-t border-slate-100 text-xs text-slate-500">
-              <div class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || a.authorName))}</div>
-              <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || a.province))}</div>
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+              <div class="text-xs text-slate-500">
+                <div class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || a.authorName))}</div>
+                <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || a.province))}</div>
+              </div>
+              ${
+                admin
+                  ? `<div class="flex items-center gap-2 pt-1">
+                      ${
+                        isPending
+                          ? `<button data-approve-id="${escapeHtml(a.id)}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">${t("อนุมัติ", "Approve")}</button>`
+                          : ""
+                      }
+                      <button data-delete-id="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">${t("ลบ", "Delete")}</button>
+                    </div>`
+                  : ""
+              }
             </div>
           </div>
         </article>
-      `
+      `;
+          }
         )
         .join("");
+
+      grid.querySelectorAll("[data-approve-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await approveActivityPost(btn.getAttribute("data-approve-id"));
+          await loadActivities();
+        });
+      });
+      grid.querySelectorAll("[data-delete-id]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (confirm(t("ต้องการลบกิจกรรมนี้หรือไม่?", "Delete this activity?"))) {
+            await deleteActivityPost(btn.getAttribute("data-delete-id"));
+            await loadActivities();
+          }
+        });
+      });
     }
 
     async function loadActivities() {
@@ -242,10 +332,11 @@
 
     document.getElementById("activity-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isAdminUser(currentUser)) return;
+      if (!currentUser) return;
       const fd = new FormData(e.target);
       const moduleId = fd.get("moduleId");
       const finalImageUrl = uploadedImageDataUrl || (fd.get("imageUrlInput") || "").trim();
+      const admin = isAdminUser(currentUser);
       await createActivityPost({
         uid: currentUser.uid,
         authorName: currentUser.profile?.fullName || currentUser.email,
@@ -257,11 +348,15 @@
         description: fd.get("description"),
         activityDate: fd.get("activityDate"),
         imageUrl: finalImageUrl,
+        isAdmin: admin,
       });
       e.target.reset();
       uploadedImageDataUrl = "";
       document.getElementById("activity-image-preview-wrap").classList.add("hidden");
       closeModal("activity-modal");
+      if (!admin) {
+        alert(t("ส่งบันทึกกิจกรรมเรียบร้อยแล้ว! กิจกรรมของคุณจะแสดงบนแดชบอร์ดเมื่อ Admin ตรวจสอบอนุมัติ", "Activity submitted! It will appear on the public dashboard once approved by Admin."));
+      }
       await loadActivities();
     });
 
@@ -272,13 +367,18 @@
         "module-2": t("บทที่ 2: Impact", "Module 2: Impact"),
         "module-3": t("บทที่ 3: Uses", "Module 3: Uses"),
         "module-4": t("บทที่ 4: Go Solar", "Module 4: Go Solar"),
+        pending: t("รออนุมัติ", "Pending"),
       };
       document.querySelectorAll("#activity-filters button").forEach((b) => {
         const f = b.getAttribute("data-filter");
         if (labels[f]) b.textContent = labels[f];
       });
       const addBtn = document.getElementById("open-add-activity-btn");
-      if (addBtn) addBtn.textContent = t("+ อัปโหลดกิจกรรม (Admin)", "+ Upload Activity (Admin)");
+      if (addBtn) addBtn.textContent = t("+ อัปโหลดกิจกรรมของฉัน", "+ Upload My Activity");
+      document.getElementById("stat-lbl-total").textContent = t("กิจกรรมที่เผยแพร่แล้ว", "Published Activities");
+      document.getElementById("stat-lbl-units").textContent = t("กองลูกเสือที่เข้าร่วม", "Scout Units");
+      document.getElementById("stat-lbl-provinces").textContent = t("จังหวัดที่ร่วมกิจกรรม", "Provinces");
+      document.getElementById("stat-lbl-pending").textContent = t("รออนุมัติ (Admin)", "Pending (Admin)");
     }
 
     onLangChange(() => {
@@ -290,12 +390,10 @@
       currentUser = user;
       renderNavbar("activities", user);
       updateFilterLabels();
-      const addBtn = document.getElementById("open-add-activity-btn");
-      if (isAdminUser(user)) {
-        addBtn.classList.remove("hidden");
-      } else {
-        addBtn.classList.add("hidden");
-      }
+      const admin = isAdminUser(user);
+      document.getElementById("stat-pending-card").classList.toggle("hidden", !admin);
+      document.getElementById("filter-pending-btn").classList.toggle("hidden", !admin);
+      renderActivities();
     });
 
     loadActivities();

@@ -509,6 +509,7 @@ const DEFAULT_ACTIVITIES = [
       "Scouts built a Solar Box Cooker from cardboard and aluminum foil, successfully cooking eggs and warming lunch outdoors without gas or firewood.",
     activityDate: "2026-12-03",
     imageUrl: "assets/sgs-badge.png",
+    status: "approved",
     createdAt: "2026-12-03T14:00:00.000Z",
   },
 ];
@@ -553,6 +554,7 @@ export async function createActivityPost({
   description,
   activityDate,
   imageUrl,
+  isAdmin = false,
 }) {
   const record = {
     uid,
@@ -565,6 +567,7 @@ export async function createActivityPost({
     description: description.trim(),
     activityDate: activityDate || new Date().toISOString().slice(0, 10),
     imageUrl: imageUrl || "",
+    status: isAdmin ? "approved" : "pending",
     createdAt: new Date().toISOString(),
   };
 
@@ -579,4 +582,28 @@ export async function createActivityPost({
   list.unshift(item);
   localStorage.setItem(DEMO_ACTIVITIES_KEY, JSON.stringify(list));
   return item;
+}
+
+export async function approveActivityPost(postId) {
+  if (await ensureFirebase()) {
+    const { doc, updateDoc } = fbModules;
+    await updateDoc(doc(fbDb, "activity_posts", postId), { status: "approved" });
+    return;
+  }
+  const list = getDemoActivities();
+  const idx = list.findIndex((a) => a.id === postId);
+  if (idx !== -1) {
+    list[idx].status = "approved";
+    localStorage.setItem(DEMO_ACTIVITIES_KEY, JSON.stringify(list));
+  }
+}
+
+export async function deleteActivityPost(postId) {
+  if (await ensureFirebase()) {
+    const { doc, deleteDoc } = fbModules;
+    await deleteDoc(doc(fbDb, "activity_posts", postId));
+    return;
+  }
+  const list = getDemoActivities().filter((a) => a.id !== postId);
+  localStorage.setItem(DEMO_ACTIVITIES_KEY, JSON.stringify(list));
 }
