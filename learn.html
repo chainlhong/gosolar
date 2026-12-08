@@ -132,7 +132,7 @@
         }">
           <div>
             <div class="text-xs font-semibold ${activeView === "quiz" ? "text-amber-400" : "text-amber-600"}">${t("แบบทดสอบวัดผล", "Final Assessment")}</div>
-            <div class="text-sm font-bold">${t("ข้อสอบท้ายบทเรียน (15 ข้อ)", "Final Quiz (15 Questions)")}</div>
+            <div class="text-sm font-bold">${t(`ข้อสอบท้ายบทเรียน (${COURSE_INFO.totalQuestions} ข้อ)`, `Final Quiz (${COURSE_INFO.totalQuestions} Questions)`)}</div>
           </div>
           <span class="text-xs px-2 py-1 rounded-lg font-semibold ${
             quizPassed
