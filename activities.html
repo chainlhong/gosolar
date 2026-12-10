@@ -531,14 +531,29 @@
             <div class="pt-3 border-t border-slate-100 space-y-2">
               <div class="text-xs text-slate-500">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || (isOwner ? currentUser?.profile?.fullNameEn : "") || a.authorName))}</span>
+                  <span class="font-semibold text-slate-700">${escapeHtml(
+                    t(
+                      (isOwner && currentUser?.profile?.fullName) || a.authorName,
+                      (isOwner && currentUser?.profile?.fullNameEn) || a.authorNameEn || (isOwner && currentUser?.profile?.fullName) || a.authorName
+                    )
+                  )}</span>
                   ${
                     a.isAmbassador
                       ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-[#4D2A7B] border border-purple-200">🏅 Scouts Go Solar Ambassador Thailand #4</span>`
                       : ""
                   }
                 </div>
-                <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || (isOwner ? currentUser?.profile?.scoutUnitEn : "") || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || (isOwner ? currentUser?.profile?.provinceEn : "") || a.province))}</div>
+                <div>${escapeHtml(
+                  t(
+                    (isOwner && currentUser?.profile?.scoutUnit) || a.scoutUnit,
+                    (isOwner && currentUser?.profile?.scoutUnitEn) || a.scoutUnitEn || (isOwner && currentUser?.profile?.scoutUnit) || a.scoutUnit
+                  )
+                )} • ${escapeHtml(
+                  t(
+                    (isOwner && currentUser?.profile?.province) || a.province,
+                    (isOwner && currentUser?.profile?.provinceEn) || a.provinceEn || (isOwner && currentUser?.profile?.province) || a.province
+                  )
+                )}</div>
               </div>
               ${
                 canManage
@@ -687,6 +702,8 @@
         const admin = isAdminUser(currentUser);
         const wasEditing = Boolean(editingPostId);
         if (editingPostId) {
+          const editingPost = allActivities.find((x) => x.id === editingPostId);
+          const syncOwnerProfile = Boolean(editingPost && editingPost.uid === currentUser.uid);
           await updateActivityPost(editingPostId, {
             moduleId,
             moduleLabel: MODULE_LABELS[moduleId] || moduleId,
@@ -699,6 +716,16 @@
             images: finalImages,
             imageUrl: finalImages[0] || "",
             isAmbassador: admin ? e.target.elements.isAmbassador.checked : undefined,
+            ...(syncOwnerProfile
+              ? {
+                  authorName: currentUser.profile?.fullName || currentUser.email,
+                  authorNameEn: currentUser.profile?.fullNameEn || "",
+                  scoutUnit: currentUser.profile?.scoutUnit || "",
+                  scoutUnitEn: currentUser.profile?.scoutUnitEn || "",
+                  province: currentUser.profile?.province || "",
+                  provinceEn: currentUser.profile?.provinceEn || "",
+                }
+              : {}),
           });
         } else {
           await createActivityPost({

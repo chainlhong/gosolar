@@ -1196,7 +1196,25 @@ export async function createActivityPost({
 
 export async function updateActivityPost(
   postId,
-  { moduleId, moduleLabel, moduleLabelEn, title, titleEn, description, descriptionEn, activityDate, images, imageUrl, isAmbassador }
+  {
+    moduleId,
+    moduleLabel,
+    moduleLabelEn,
+    title,
+    titleEn,
+    description,
+    descriptionEn,
+    activityDate,
+    images,
+    imageUrl,
+    isAmbassador,
+    authorName,
+    authorNameEn,
+    scoutUnit,
+    scoutUnitEn,
+    province,
+    provinceEn,
+  }
 ) {
   const cleanImages = Array.isArray(images) && images.length ? images.slice(0, 30) : imageUrl ? [imageUrl] : [];
   const { inlineImages, overflowChunks } = splitImagesForFirestore(cleanImages);
@@ -1214,6 +1232,12 @@ export async function updateActivityPost(
     chunkCount: overflowChunks.length,
     updatedAt: new Date().toISOString(),
   };
+  if (typeof authorName === "string" && authorName.trim()) patch.authorName = authorName.trim();
+  if (typeof authorNameEn === "string") patch.authorNameEn = authorNameEn.trim();
+  if (typeof scoutUnit === "string" && scoutUnit.trim()) patch.scoutUnit = scoutUnit.trim();
+  if (typeof scoutUnitEn === "string") patch.scoutUnitEn = scoutUnitEn.trim();
+  if (typeof province === "string" && province.trim()) patch.province = province.trim();
+  if (typeof provinceEn === "string") patch.provinceEn = provinceEn.trim();
   if (typeof isAmbassador === "boolean") {
     patch.isAmbassador = isAmbassador;
   }
