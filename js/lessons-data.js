@@ -44,25 +44,21 @@ Scouts Go Solar นำพา สู่เป้าหมายที่ยั่
 ใช้แสงสุริยา เปลี่ยนมา  เป็นพลังสร้างโลก
 น้ำมันถ่านหิน หมดสิ้น แต่แสงแดดยังคง
 ชีวิตยังดำรง ยืนยง Scouts Go Solar`,
-  lyricsEn: `[Verse 1]
-The sun's radiant light shines upon our path,
+  lyricsEn: `The sun's radiant light shines upon our path,
 Telling tales of goodness, urging scouts to go solar.
 Young scouts together, pooling our strength,
 Just like the sun's rays, Scouts go solar, to create energy.
 
-[Chorus]
 The scorching intensity of the sun's rays, we never complain,
 All of us scouts endure, recognizing our worth.
 No matter how intense the heat, our spirits remain cool,
 Scouts go solar, guiding us towards lasting goals.
 
-[Verse 2]
 We are scouts, ready to join the force of development,
 Using solar light, transforming it into a power for the world.
 As fossil fuels dwindle, the sun's rays persist,
 Life still thrives, steadfastly, scouts go solar.
 
-[Outro]
 Scouts go solar, scouts go solar,
 Scouts go solar.`,
 };
