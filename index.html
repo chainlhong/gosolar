@@ -18,8 +18,8 @@
 
   <main class="flex-1">
     <!-- Hero Section -->
-    <section class="relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 text-white">
-      <div class="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-amber-400 via-orange-500 to-transparent"></div>
+    <section class="sgs-hero-bg relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-amber-950 text-white">
+      <div class="sgs-glow-pulse absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-amber-400 via-orange-500 to-transparent"></div>
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-14 sm:py-20 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-7 space-y-6">
           <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
@@ -40,14 +40,18 @@
             <button id="hero-register-btn" data-i18n="hero.regBtn" class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm sm:text-base transition">
               ลงทะเบียนผู้เรียนใหม่
             </button>
+            <a href="https://www.facebook.com/SgSTHAI" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#1877F2]/90 hover:bg-[#1877F2] text-white font-semibold text-sm sm:text-base transition shadow-lg shadow-blue-900/20">
+              <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+              <span data-i18n="hero.fbBtn">เพจ Facebook SgS Thailand ↗</span>
+            </a>
           </div>
         </div>
 
         <div class="lg:col-span-5">
-          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 space-y-4 shadow-2xl">
+          <div class="sgs-float bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-white/15 pb-3">
               <div class="flex items-center gap-2.5">
-                <img src="assets/sgs-badge.png" alt="Scouts Go Solar Badge" class="w-10 h-10 object-contain" />
+                <img src="assets/sgs-badge.png" alt="Scouts Go Solar Badge" class="sgs-sun-spin w-10 h-10 object-contain" />
                 <span data-i18n="hero.cardTitle" class="text-sm font-semibold text-amber-300">โครงสร้างหลักสูตร WOSM</span>
               </div>
               <span data-i18n="hero.cardBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">4 บทเรียน + สอบวัดผล</span>
@@ -137,21 +141,21 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-6 space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center font-bold text-lg">🌍</div>
+            <div class="sgs-float w-10 h-10 rounded-xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center font-bold text-lg">🌍</div>
             <h3 data-i18n="earth.c1Title" class="font-bold text-lg text-white">Earth Tribe 3 เส้นทางหลัก</h3>
             <p data-i18n="earth.c1Desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              ประกอบด้วย Scouts Go Solar (ร่วมกับ Solafrica), Champions for Nature (ร่วมกับ WWF) และ Tide Turners Plastic (ร่วมกับ UNEP) เพื่อบรรลุเป้าหมาย SDGs
+              ประกอบด้วย Scouts Go Solar (ร่วมกับ Solafrica), Champions for Nature (ร่วมกับ UNICEF) และ Tide Turners Plastic (ร่วมกับ UNEP) เพื่อบรรลุเป้าหมาย SDGs
             </p>
           </div>
           <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-6 space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/25 text-amber-300 flex items-center justify-center font-bold text-lg">☀️</div>
+            <div class="sgs-sun-spin w-10 h-10 rounded-xl bg-amber-500/25 text-amber-300 flex items-center justify-center font-bold text-lg">☀️</div>
             <h3 data-i18n="earth.c2Title" class="font-bold text-lg text-white">จากสวิตเซอร์แลนด์สู่ประเทศไทย</h3>
             <p data-i18n="earth.c2Desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              เริ่มต้นที่ศูนย์ลูกเสือโลก Kandersteg (KISC) สวิตเซอร์แลนด์ ก่อนขยายเป็น Regional Training ทั่วโลก รวมถึงค่ายลูกเสือวชิราวุธ จ.ชลบุรี (พ.ค. 2024)
+              เริ่มต้นที่ศูนย์ลูกเสือโลก Kandersteg (KISC) สวิตเซอร์แลนด์ ก่อนขยายเป็น Regional Training ทั่วโลก รวมถึงค่ายลูกเสือวชิราวุธ จ.ชลบุรี (พ.ค. 2024) ปัจจุบันประเทศไทยมี Scouts Go Solar Ambassador แล้ว 5 คน
             </p>
           </div>
           <div class="bg-white/10 backdrop-blur border border-white/15 rounded-2xl p-6 space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center font-bold text-lg">🏅</div>
+            <div class="sgs-float w-10 h-10 rounded-xl bg-sky-500/25 text-sky-300 flex items-center justify-center font-bold text-lg">🏅</div>
             <h3 data-i18n="earth.c3Title" class="font-bold text-lg text-white">เส้นทาง Solar Ambassador</h3>
             <p data-i18n="earth.c3Desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
               เรียนรู้ครบ 4 หมวด → ลงมือทำโครงงานพลังงานแสงอาทิตย์ในชุมชน → บันทึกผลและชั่วโมงจิตอาสาบนแพลตฟอร์ม sdgs.scout.org

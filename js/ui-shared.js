@@ -1,5 +1,196 @@
-import { isDemoMode, loginUser, logoutUser, registerUser } from "./data-service.js";
+import {
+  isDemoMode,
+  isAdminUser,
+  loginUser,
+  logoutUser,
+  registerUser,
+  SITE_THEMES,
+  getCachedSiteSettings,
+  getSiteSettings,
+  saveSiteSettings,
+} from "./data-service.js";
 import { getLang, setLang, t, applyStaticI18n } from "./i18n.js";
+
+let activeSiteSettings = getCachedSiteSettings();
+
+function injectThemeStyles() {
+  if (document.getElementById("sgs-theme-styles")) return;
+  const style = document.createElement("style");
+  style.id = "sgs-theme-styles";
+  style.textContent = `
+    /* Cohesive Theme Presets */
+    html[data-sgs-theme="earth-forest"] .sgs-hero-bg {
+      background-image: linear-gradient(135deg, #064e3b 0%, #065f46 45%, #0f172a 100%) !important;
+    }
+    html[data-sgs-theme="earth-forest"] .sgs-page-banner {
+      background-image: linear-gradient(90deg, #065f46 0%, #0f172a 100%) !important;
+    }
+    html[data-sgs-theme="earth-forest"] body {
+      background-color: #f4faf7 !important;
+    }
+
+    html[data-sgs-theme="clean-ocean"] .sgs-hero-bg {
+      background-image: linear-gradient(135deg, #0c4a6e 0%, #0369a1 45%, #0f172a 100%) !important;
+    }
+    html[data-sgs-theme="clean-ocean"] .sgs-page-banner {
+      background-image: linear-gradient(90deg, #0369a1 0%, #0f172a 100%) !important;
+    }
+    html[data-sgs-theme="clean-ocean"] body {
+      background-color: #f4f9fc !important;
+    }
+
+    html[data-sgs-theme="wosm-royal"] .sgs-hero-bg {
+      background-image: linear-gradient(135deg, #3b0764 0%, #4D2A7B 50%, #1e1b4b 100%) !important;
+    }
+    html[data-sgs-theme="wosm-royal"] .sgs-page-banner {
+      background-image: linear-gradient(90deg, #4D2A7B 0%, #1e1b4b 100%) !important;
+    }
+    html[data-sgs-theme="wosm-royal"] body {
+      background-color: #f8f6fc !important;
+    }
+
+    /* Subtle Animations (when enabled) */
+    @keyframes sgsSpinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes sgsFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes sgsGlowPulse {
+      0%, 100% { opacity: 0.25; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.06); }
+    }
+    @keyframes sgsFadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    html[data-sgs-anim="on"] .sgs-sun-spin {
+      animation: sgsSpinSlow 24s linear infinite;
+    }
+    html[data-sgs-anim="on"] .sgs-float {
+      animation: sgsFloat 4.5s ease-in-out infinite;
+    }
+    html[data-sgs-anim="on"] .sgs-glow-pulse {
+      animation: sgsGlowPulse 5s ease-in-out infinite;
+    }
+    @keyframes sgsGradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    html[data-sgs-anim="on"] .sgs-hero-bg,
+    html[data-sgs-anim="on"] .sgs-page-banner {
+      background-size: 180% 180%;
+      animation: sgsGradientShift 12s ease infinite;
+    }
+    html[data-sgs-anim="on"] .sgs-reveal-ready {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s ease-out, transform 0.55s ease-out;
+    }
+    html[data-sgs-anim="on"] .sgs-reveal-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    html[data-sgs-anim="on"] main article,
+    html[data-sgs-anim="on"] main .rounded-2xl:not(.no-hover-lift) {
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    html[data-sgs-anim="on"] main article:hover,
+    html[data-sgs-anim="on"] main .rounded-2xl:not(.no-hover-lift):hover {
+      transform: translateY(-3px);
+    }
+    html[data-sgs-anim="on"] a,
+    html[data-sgs-anim="on"] button {
+      transition: transform 0.18s ease, background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+    html[data-sgs-anim="on"] a:active,
+    html[data-sgs-anim="on"] button:active {
+      transform: scale(0.97);
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+export function applySiteSettings(settings) {
+  activeSiteSettings = { ...activeSiteSettings, ...settings };
+  injectThemeStyles();
+  document.documentElement.setAttribute("data-sgs-theme", activeSiteSettings.theme || "solar-amber");
+  document.documentElement.setAttribute("data-sgs-anim", activeSiteSettings.animations ? "on" : "off");
+  renderAnnouncementBar();
+}
+
+function renderAnnouncementBar() {
+  let bar = document.getElementById("sgs-announcement-bar");
+  const show = Boolean(activeSiteSettings.announcementActive && activeSiteSettings.announcement);
+  if (!show) {
+    if (bar) bar.remove();
+    return;
+  }
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "sgs-announcement-bar";
+    bar.className =
+      "bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 text-xs sm:text-sm font-semibold py-2 px-4 text-center shadow-sm relative z-50";
+    document.body.prepend(bar);
+  }
+  bar.textContent = `☀️ ${activeSiteSettings.announcement}`;
+}
+
+// Apply cached theme immediately and sync from Firestore
+injectThemeStyles();
+applySiteSettings(activeSiteSettings);
+getSiteSettings().then((remote) => {
+  applySiteSettings(remote);
+});
+
+// Global Scroll Reveal for sections, articles, and cards across all pages
+function initScrollReveal() {
+  if (!("IntersectionObserver" in window)) return;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("sgs-reveal-visible");
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+  );
+
+  const observeTargets = () => {
+    if (document.documentElement.getAttribute("data-sgs-anim") !== "on") return;
+    document.querySelectorAll("main section, main article, main .rounded-2xl").forEach((el, idx) => {
+      if (el.dataset.sgsObserved) return;
+      el.dataset.sgsObserved = "1";
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.95) {
+        el.classList.add("sgs-reveal-visible");
+      } else {
+        el.style.transitionDelay = `${Math.min((idx % 4) * 60, 180)}ms`;
+        el.classList.add("sgs-reveal-ready");
+        observer.observe(el);
+      }
+    });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", observeTargets);
+  } else {
+    observeTargets();
+  }
+
+  const mo = new MutationObserver(() => observeTargets());
+  if (document.body) {
+    mo.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => mo.observe(document.body, { childList: true, subtree: true }));
+  }
+}
+initScrollReveal();
 
 export function formatThaiDate(isoString) {
   if (!isoString) return "-";
@@ -21,9 +212,11 @@ export function renderNavbar(activePage, currentUser) {
       ? "px-2.5 py-1.5 rounded-lg text-sm font-semibold bg-amber-500/15 text-amber-700 whitespace-nowrap"
       : "px-2.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-amber-700 hover:bg-amber-50 transition whitespace-nowrap";
 
-  const demoBadge = isDemoMode()
-    ? `<span title="กำลังทำงานในโหมดทดสอบ (LocalStorage) — ใส่ค่าใน js/firebase-config.js เพื่อเชื่อมต่อ Firebase จริง" class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">Demo Mode</span>`
-    : `<span class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">Firebase Connected</span>`;
+  const demoBadge = isAdminUser(currentUser)
+    ? isDemoMode()
+      ? `<span title="กำลังทำงานในโหมดทดสอบ (LocalStorage) — ใส่ค่าใน js/firebase-config.js เพื่อเชื่อมต่อ Firebase จริง" class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">Demo Mode</span>`
+      : `<span class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">Firebase Connected</span>`
+    : "";
 
   const lang = getLang();
   const langToggleBtn = `
@@ -91,16 +284,16 @@ export function renderNavbar(activePage, currentUser) {
 
         <nav class="hidden md:flex items-center gap-1">
           <a href="index.html" class="${linkClass("home")}">${t("หน้าแรก", "Home")}</a>
-          <a href="learn.html" class="${linkClass("learn")}">${t("บทเรียนออนไลน์", "Lessons")}</a>
+          <a href="learn.html" class="${linkClass("learn")}">${t("บทเรียน", "Lessons")}</a>
           <a href="manuals.html" class="${linkClass("manuals")}">${t("คู่มือ PDF", "Manuals")}</a>
-          <a href="journal.html" class="${linkClass("journal")}">${t("วารสาร", "Newsletters")}</a>
-          <a href="activities.html" class="${linkClass("activities")}">${t("คลังกิจกรรม", "Activities")}</a>
-          <a href="verify.html" class="${linkClass("verify")}">${t("ตรวจสอบใบประกาศ", "Verify")}</a>
+          <a href="journal.html" class="${linkClass("journal")}">${t("จดหมายข่าว", "Newsletters")}</a>
+          <a href="songs.html" class="${linkClass("songs")}">${t("เพลง SGS TH", "SGS TH Songs")}</a>
+          <a href="activities.html" class="${linkClass("activities")}">${t("กิจกรรม", "Activities")}</a>
           ${
             currentUser?.profile?.certificateId
               ? `<a href="certificate.html?id=${encodeURIComponent(
                   currentUser.profile.certificateId
-                )}" class="${linkClass("certificate")}">${t("ใบประกาศของฉัน", "My Certificate")}</a>`
+                )}" class="${linkClass("certificate")}">${t("ใบประกาศ", "Certificate")}</a>`
               : ""
           }
         </nav>
@@ -112,9 +305,9 @@ export function renderNavbar(activePage, currentUser) {
         <a href="index.html" class="${linkClass("home")}">${t("หน้าแรก", "Home")}</a>
         <a href="learn.html" class="${linkClass("learn")}">${t("บทเรียน", "Lessons")}</a>
         <a href="manuals.html" class="${linkClass("manuals")}">${t("คู่มือ", "Manuals")}</a>
-        <a href="journal.html" class="${linkClass("journal")}">${t("วารสาร", "News")}</a>
+        <a href="journal.html" class="${linkClass("journal")}">${t("จดหมายข่าว", "News")}</a>
+        <a href="songs.html" class="${linkClass("songs")}">${t("เพลง SGS TH", "Songs")}</a>
         <a href="activities.html" class="${linkClass("activities")}">${t("กิจกรรม", "Activities")}</a>
-        <a href="verify.html" class="${linkClass("verify")}">${t("ตรวจสอบ", "Verify")}</a>
         ${
           currentUser?.profile?.certificateId
             ? `<a href="certificate.html?id=${encodeURIComponent(
@@ -147,57 +340,60 @@ export function renderNavbar(activePage, currentUser) {
       openAuthModal(btn.getAttribute("data-open-auth"));
     });
   });
+
+  renderAdminThemeFab(currentUser);
 }
 
 export function renderFooter() {
   const footerEl = document.getElementById("footer-root");
   if (!footerEl) return;
   footerEl.innerHTML = `
-    <footer class="bg-slate-900 text-slate-300 mt-16 border-t border-slate-800">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div>
-          <div class="flex items-center gap-2 text-white font-bold text-lg mb-2">
-            <span class="inline-block w-3 h-3 rounded-full bg-amber-400"></span>
+    <footer class="bg-slate-900 text-slate-300 mt-10 border-t border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-white font-bold text-base">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
             Scouts Go Solar (SGS)
           </div>
-          <p class="text-sm text-slate-400 leading-relaxed">
+          <p class="text-xs text-slate-400 leading-relaxed">
             ${t(
-              "บทเรียนออนไลน์ด้านพลังงานแสงอาทิตย์และความยั่งยืนสำหรับลูกเสือและเยาวชน อ้างอิงโครงสร้างเนื้อหาจากคู่มือ <strong>Scouts Go Solar Handbook</strong> ขององค์การลูกเสือโลก (WOSM) และ Solafrica ภายใต้โครงการ Earth Tribe",
-              "Online solar energy and sustainability learning platform for Scouts and youth, based on the <strong>Scouts Go Solar Handbook</strong> by WOSM and Solafrica under the Earth Tribe initiative."
+              "บทเรียนออนไลน์ด้านพลังงานแสงอาทิตย์สำหรับลูกเสือ อ้างอิงคู่มือ <strong>Scouts Go Solar Handbook</strong> (WOSM & Solafrica) ภายใต้โครงการ Earth Tribe",
+              "Online solar energy learning platform for Scouts, based on the <strong>Scouts Go Solar Handbook</strong> (WOSM & Solafrica) under Earth Tribe."
             )}
           </p>
         </div>
         <div>
-          <h3 class="text-white font-semibold mb-3 text-sm uppercase tracking-wider">${t("เมนูหลัก", "Quick Links")}</h3>
-          <ul class="space-y-2 text-sm">
-            <li><a href="index.html" class="hover:text-amber-400 transition">${t("หน้าแรกหลักสูตร", "Home")}</a></li>
-            <li><a href="learn.html" class="hover:text-amber-400 transition">${t("เข้าสู่บทเรียนและแบบทดสอบ", "Online Lessons & Quiz")}</a></li>
-            <li><a href="manuals.html" class="hover:text-amber-400 transition">${t("คลังคู่มือและแบบประดิษฐ์ PDF (Solafrica)", "PDF Manuals & DIY Guides")}</a></li>
-            <li><a href="journal.html" class="hover:text-amber-400 transition">${t("วารสาร Scouts Go Solar (WOSM)", "WOSM Newsletters")}</a></li>
-            <li><a href="activities.html" class="hover:text-amber-400 transition">${t("คลังกิจกรรมลูกเสือ", "Scout Activities")}</a></li>
-            <li><a href="verify.html" class="hover:text-amber-400 transition">${t("ตรวจสอบความถูกต้องของใบประกาศ", "Verify Certificate")}</a></li>
+          <h3 class="text-white font-semibold mb-2 text-xs uppercase tracking-wider">${t("เมนูหลัก", "Quick Links")}</h3>
+          <ul class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs">
+            <li><a href="index.html" class="hover:text-amber-400 transition">${t("หน้าแรก", "Home")}</a></li>
+            <li><a href="learn.html" class="hover:text-amber-400 transition">${t("บทเรียน & สอบ", "Lessons & Quiz")}</a></li>
+            <li><a href="manuals.html" class="hover:text-amber-400 transition">${t("คู่มือ PDF", "PDF Manuals")}</a></li>
+            <li><a href="journal.html" class="hover:text-amber-400 transition">${t("จดหมายข่าว", "Newsletters")}</a></li>
+            <li><a href="songs.html" class="hover:text-amber-400 transition">${t("เพลง SGS TH", "SGS TH Songs")}</a></li>
+            <li><a href="activities.html" class="hover:text-amber-400 transition">${t("คลังกิจกรรม", "Activities")}</a></li>
+            <li class="col-span-2"><a href="verify.html" class="hover:text-amber-400 transition text-amber-300">${t("ตรวจสอบใบประกาศ →", "Verify Certificate →")}</a></li>
           </ul>
         </div>
-        <div>
-          <h3 class="text-white font-semibold mb-3 text-sm uppercase tracking-wider">${t("เป้าหมาย SDGs ที่เกี่ยวข้อง", "Related SDGs")}</h3>
-          <div class="flex flex-wrap gap-2 text-xs mb-3">
-            <span class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30">${t("SDG 7: พลังงานสะอาด", "SDG 7: Clean Energy")}</span>
-            <span class="px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${t("SDG 13: รับมือโลกร้อน", "SDG 13: Climate Action")}</span>
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">${t("SDG 7: พลังงานสะอาด", "SDG 7: Clean Energy")}</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${t("SDG 13: โลกร้อน", "SDG 13: Climate")}</span>
           </div>
-          <div class="inline-flex items-center gap-3 bg-white/95 px-3 py-1.5 rounded-xl">
-            <img src="assets/earth-tribe.png" alt="Earth Tribe" class="h-6 object-contain" />
-            <span class="h-4 w-px bg-slate-200"></span>
-            <img src="assets/scouts-for-sdgs.png" alt="Scouts for SDGs" class="h-4 object-contain" />
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex items-center gap-2.5 bg-white/95 px-2.5 py-1 rounded-lg">
+              <img src="assets/earth-tribe.png" alt="Earth Tribe" class="h-5 object-contain" />
+              <span class="h-3.5 w-px bg-slate-200"></span>
+              <img src="assets/scouts-for-sdgs.png" alt="Scouts for SDGs" class="h-3.5 object-contain" />
+            </div>
+            <a href="https://www.facebook.com/SgSTHAI" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1877F2]/25 hover:bg-[#1877F2]/40 border border-[#1877F2]/40 text-sky-200 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
+              <span>SgSTHAI ↗</span>
+            </a>
           </div>
         </div>
       </div>
-      <div class="border-t border-slate-800 py-4 px-4 text-center text-xs text-slate-400 space-y-1">
-        <div>
-          Scouts Go Solar Online Learning Platform • ${t("อ้างอิงคู่มือ WOSM Scouts Go Solar Handbook", "Based on WOSM Scouts Go Solar Handbook")}
-        </div>
-        <div class="text-slate-300 font-medium">
-          ${t("พัฒนาเว็บไซต์โดย:", "Developed by:")} <span class="text-amber-400">Acting LT.Phichainarong Suwanmayura RTN.</span> • Scouts Go Solar Ambassador Thailand
-        </div>
+      <div class="border-t border-slate-800 py-3 px-4 text-center text-[11px] text-slate-400">
+        <span>Scouts Go Solar • ${t("พัฒนาโดย:", "Developed by:")} <strong class="text-amber-400">Acting LT.Phichainarong Suwanmayura RTN.</strong> • ${t("Scouts Go Solar Ambassador Thailand (คนที่ 4 จาก 5 คนในประเทศไทย)", "Scouts Go Solar Ambassador Thailand (#4 of 5 in Thailand)")}</span>
       </div>
     </footer>
   `;
@@ -400,8 +596,148 @@ export function sanitizeUrl(url, allowDataImage = false) {
   if (allowDataImage && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed)) {
     return trimmed;
   }
-  if (/^(https?:\/\/|assets\/)/i.test(trimmed)) {
+  if (/^(https?:\/\/|assets\/|songs\/)/i.test(trimmed)) {
     return trimmed;
   }
   return "";
+}
+
+// ---------- Admin Theme & Effects Control ----------
+function renderAdminThemeFab(currentUser) {
+  const existing = document.getElementById("sgs-admin-theme-fab");
+  if (!isAdminUser(currentUser)) {
+    if (existing) existing.remove();
+    return;
+  }
+  if (existing) return;
+
+  const fab = document.createElement("button");
+  fab.id = "sgs-admin-theme-fab";
+  fab.type = "button";
+  fab.className =
+    "fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xl border border-amber-400/50 backdrop-blur transition";
+  fab.innerHTML = `<span>🎨</span><span>${t("ธีม & ลูกเล่น (Admin)", "Theme & Effects")}</span>`;
+  fab.addEventListener("click", openThemeModal);
+  document.body.appendChild(fab);
+}
+
+function initThemeModal() {
+  if (document.getElementById("sgs-theme-modal")) return;
+  const themeCards = Object.values(SITE_THEMES)
+    .map(
+      (th) => `
+      <label class="cursor-pointer block">
+        <input type="radio" name="sgsTheme" value="${th.id}" class="sr-only peer" />
+        <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50/50 hover:border-slate-300 transition space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-xs sm:text-sm text-slate-900">${escapeHtml(th.name)}</span>
+            <div class="flex items-center gap-1">
+              ${th.swatches.map((c) => `<span class="w-3.5 h-3.5 rounded-full border border-black/10" style="background:${c}"></span>`).join("")}
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-snug">${escapeHtml(th.desc)}</p>
+        </div>
+      </label>
+    `
+    )
+    .join("");
+
+  const wrapper = document.createElement("div");
+  wrapper.id = "sgs-theme-modal";
+  wrapper.className =
+    "fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto";
+  wrapper.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base sm:text-lg">🎨 ปรับแต่งธีมและลูกเล่นหน้าเว็บ (Admin)</h3>
+        <button id="sgs-theme-close" class="w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center text-xl">&times;</button>
+      </div>
+      <form id="sgs-theme-form" class="p-6 space-y-5">
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-slate-700 uppercase tracking-wider">1. เลือกชุดธีมคุมโทนทั้งเว็บ</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${themeCards}
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+          <div>
+            <div class="text-sm font-bold text-slate-800">เปิดใช้งานภาพเคลื่อนไหว & ไอคอนขยับ</div>
+            <div class="text-xs text-slate-500">หมุนไอคอนดวงอาทิตย์, แสงออร่า และการเลื่อนขึ้นนุ่มนวล</div>
+          </div>
+          <input type="checkbox" name="animations" class="w-5 h-5 accent-amber-500 rounded" />
+        </label>
+
+        <div class="space-y-2 p-3.5 rounded-xl bg-amber-50/60 border border-amber-200">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="text-sm font-bold text-slate-800">แสดงแถบประกาศด้านบนสุดของเว็บ</span>
+            <input type="checkbox" name="announcementActive" class="w-5 h-5 accent-amber-500 rounded" />
+          </label>
+          <input type="text" name="announcement" maxlength="200" placeholder="เช่น ☀️ เปิดรับสมัครค่าย Scouts Go Solar ประจำปี..." class="w-full px-3 py-2 rounded-lg border border-amber-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+
+        <div id="sgs-theme-status" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="sgs-theme-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">ปิด</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition">บันทึกใช้ทั้งเว็บ</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(wrapper);
+
+  const close = () => {
+    wrapper.classList.add("hidden");
+    wrapper.classList.remove("flex");
+  };
+  document.getElementById("sgs-theme-close").addEventListener("click", close);
+  document.getElementById("sgs-theme-cancel").addEventListener("click", close);
+
+  const form = document.getElementById("sgs-theme-form");
+  form.addEventListener("change", () => {
+    const fd = new FormData(form);
+    applySiteSettings({
+      theme: fd.get("sgsTheme") || "solar-amber",
+      animations: form.elements.animations.checked,
+      announcementActive: form.elements.announcementActive.checked,
+      announcement: fd.get("announcement") || "",
+    });
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById("sgs-theme-status");
+    const fd = new FormData(form);
+    try {
+      const saved = await saveSiteSettings({
+        theme: fd.get("sgsTheme") || "solar-amber",
+        animations: form.elements.animations.checked,
+        announcementActive: form.elements.announcementActive.checked,
+        announcement: fd.get("announcement") || "",
+      });
+      applySiteSettings(saved);
+      statusEl.textContent = "บันทึกการตั้งค่าธีมลงระบบเรียบร้อยแล้ว!";
+      statusEl.className = "text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5";
+      statusEl.classList.remove("hidden");
+    } catch (err) {
+      statusEl.textContent = "บันทึกไม่สำเร็จ (กรุณาตรวจสอบว่าอัปเดต firestore.rules แล้ว): " + err.message;
+      statusEl.className = "text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5";
+      statusEl.classList.remove("hidden");
+    }
+  });
+}
+
+export function openThemeModal() {
+  initThemeModal();
+  const modal = document.getElementById("sgs-theme-modal");
+  const form = document.getElementById("sgs-theme-form");
+  const radio = form.querySelector(`input[name="sgsTheme"][value="${activeSiteSettings.theme}"]`);
+  if (radio) radio.checked = true;
+  form.elements.animations.checked = Boolean(activeSiteSettings.animations);
+  form.elements.announcementActive.checked = Boolean(activeSiteSettings.announcementActive);
+  form.elements.announcement.value = activeSiteSettings.announcement || "";
+  document.getElementById("sgs-theme-status").classList.add("hidden");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
 }

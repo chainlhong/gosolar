@@ -29,11 +29,11 @@
         </p>
       </div>
       <div class="flex flex-wrap gap-3 shrink-0">
-        <button id="open-add-activity-btn" class="px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm transition shadow">
+        <button id="open-add-activity-btn" class="hidden px-5 py-3 rounded-xl bg-slate-950 hover:bg-slate-800 text-white font-bold text-sm transition shadow">
           + อัปโหลดกิจกรรมของฉัน
         </button>
         <a href="journal.html" class="px-5 py-3 rounded-xl bg-white/80 hover:bg-white text-slate-900 font-semibold text-sm transition">
-          ดูวารสาร &amp; คู่มือ PDF →
+          ดูจดหมายข่าว &amp; คู่มือ PDF →
         </a>
       </div>
     </div>
@@ -72,6 +72,7 @@
           <button data-filter="module-2" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 2: Impact</button>
           <button data-filter="module-3" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 3: Uses</button>
           <button data-filter="module-4" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">บทที่ 4: Go Solar</button>
+          <button data-filter="general" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">ภาพรวม / ค่าย</button>
           <button data-filter="pending" id="filter-pending-btn" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 border border-amber-300 text-amber-900 hover:bg-amber-200">รออนุมัติ</button>
         </div>
       </div>
@@ -86,7 +87,7 @@
   <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
       <div class="px-6 py-4 bg-amber-500 text-slate-950 flex items-center justify-between">
-        <h3 class="font-bold text-lg">อัปโหลดบันทึกกิจกรรม Scouts Go Solar</h3>
+        <h3 id="activity-modal-title" class="font-bold text-lg">อัปโหลดบันทึกกิจกรรม Scouts Go Solar</h3>
         <button data-close-modal="activity-modal" class="w-8 h-8 rounded-full hover:bg-black/10 flex items-center justify-center text-xl">&times;</button>
       </div>
       <form id="activity-form" class="p-6 space-y-4">
@@ -102,6 +103,7 @@
               <option value="module-2">บทที่ 2: Impact of the Sun</option>
               <option value="module-3">บทที่ 3: Uses of Solar Energy</option>
               <option value="module-4">บทที่ 4: Go Solar</option>
+              <option value="general">ภาพรวม / กิจกรรมค่าย (General)</option>
             </select>
           </div>
           <div>
@@ -113,22 +115,52 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด / ผลลัพธ์กิจกรรม *</label>
           <textarea name="description" rows="3" required placeholder="เล่าประสบการณ์ อุณหภูมิที่วัดได้ หรือจำนวนผู้เข้าร่วม..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none"></textarea>
         </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+          <strong>เงื่อนไขปลดล็อกเกียรติบัตร:</strong> ต้องอัปโหลดกิจกรรมประยุกต์ใช้พลังงานแสงอาทิตย์อย่างน้อย <strong>2 กิจกรรม</strong> โดยมีภาพตนเองร่วมปฏิบัติกิจกรรมอยู่ในภาพ และรอ Admin ตรวจสอบอนุมัติ (ระบบจะบีบอัดรูปอัตโนมัติ)
+        </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">อัปโหลดรูปภาพกิจกรรม (เลือกไฟล์จากเครื่อง)</label>
-          <input type="file" id="activity-image-file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100" />
-          <div id="activity-image-preview-wrap" class="hidden mt-2">
-            <img id="activity-image-preview" alt="Preview" class="h-32 rounded-xl object-cover border border-slate-200" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">อัปโหลดรูปภาพกิจกรรม (เลือกได้สูงสุด 30 รูป — คมชัด HD แบ่งบันทึกอัตโนมัติ)</label>
+          <input type="file" id="activity-image-file" accept="image/*" multiple class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100" />
+          <div id="activity-image-preview-wrap" class="hidden mt-2 space-y-1.5">
+            <div id="activity-image-preview-list" class="grid grid-cols-5 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+            <div class="flex items-center justify-between gap-2">
+              <div id="activity-image-size" class="text-[11px] text-emerald-700 font-medium"></div>
+              <button type="button" id="clear-all-images-btn" class="text-[11px] font-semibold text-rose-600 hover:underline">ล้างรูปทั้งหมด</button>
+            </div>
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">หรือวางลิงก์รูปภาพจากเว็บ (เช่น sdgs.scout.org)</label>
           <input type="url" name="imageUrlInput" placeholder="https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
         </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition shadow-sm">
+        <label id="ambassador-toggle-wrap" class="hidden flex items-center gap-2.5 p-3 rounded-xl bg-purple-50 border border-purple-200 cursor-pointer">
+          <input type="checkbox" name="isAmbassador" checked class="w-4 h-4 accent-[#4D2A7B] rounded" />
+          <span class="text-xs font-bold text-[#4D2A7B]">🏅 แสดงป้าย Scouts Go Solar Ambassador Thailand #4</span>
+        </label>
+        <button id="activity-submit-btn" type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition shadow-sm">
           บันทึกและเผยแพร่กิจกรรม
         </button>
       </form>
     </div>
+  </div>
+
+  <!-- Modal: Photo Lightbox -->
+  <div id="photo-lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-sm p-4">
+    <button id="lightbox-close-btn" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-2xl flex items-center justify-center">&times;</button>
+    <button id="lightbox-prev-btn" class="hidden absolute left-3 sm:left-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl flex items-center justify-center">&larr;</button>
+    <div class="max-w-4xl w-full flex flex-col items-center gap-3">
+      <img id="lightbox-img" src="" alt="Expanded photo" class="max-h-[82vh] max-w-full rounded-2xl shadow-2xl object-contain" />
+      <div class="text-center text-white text-xs sm:text-sm space-y-1.5">
+        <div id="lightbox-title" class="font-bold"></div>
+        <div class="flex items-center justify-center gap-3">
+          <span id="lightbox-counter" class="text-slate-300 text-xs"></span>
+          <a id="lightbox-download-btn" href="#" download="sgs-activity-photo.jpg" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+            ดาวน์โหลดภาพ ↓
+          </a>
+        </div>
+      </div>
+    </div>
+    <button id="lightbox-next-btn" class="hidden absolute right-3 sm:right-6 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white text-xl flex items-center justify-center">&rarr;</button>
   </div>
 
   <div id="footer-root"></div>
@@ -138,6 +170,7 @@
       onAuthChanged,
       getActivityPosts,
       createActivityPost,
+      updateActivityPost,
       approveActivityPost,
       deleteActivityPost,
       isAdminUser,
@@ -151,13 +184,65 @@
     let currentUser = null;
     let allActivities = [];
     let activeFilter = "all";
-    let uploadedImageDataUrl = "";
+    let uploadedImages = [];
+    let editingPostId = null;
+    let lightboxImages = [];
+    let lightboxIndex = 0;
+    let lightboxTitle = "";
+
+    function openLightbox(images, index, title) {
+      if (!images.length) return;
+      lightboxImages = images;
+      lightboxIndex = Math.max(0, Math.min(index, images.length - 1));
+      lightboxTitle = title || "";
+      updateLightboxView();
+      openModal("photo-lightbox-modal");
+    }
+
+    function updateLightboxView() {
+      const currentSrc = lightboxImages[lightboxIndex];
+      document.getElementById("lightbox-img").src = currentSrc;
+      const dlBtn = document.getElementById("lightbox-download-btn");
+      if (dlBtn) {
+        dlBtn.href = currentSrc;
+        dlBtn.download = `sgs-activity-${lightboxIndex + 1}.jpg`;
+      }
+      document.getElementById("lightbox-title").textContent = lightboxTitle;
+      document.getElementById("lightbox-counter").textContent =
+        lightboxImages.length > 1 ? `รูปที่ ${lightboxIndex + 1} / ${lightboxImages.length}` : "";
+      const prevBtn = document.getElementById("lightbox-prev-btn");
+      const nextBtn = document.getElementById("lightbox-next-btn");
+      if (lightboxImages.length > 1) {
+        prevBtn.classList.remove("hidden");
+        nextBtn.classList.remove("hidden");
+      } else {
+        prevBtn.classList.add("hidden");
+        nextBtn.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("lightbox-close-btn").addEventListener("click", () => closeModal("photo-lightbox-modal"));
+    document.getElementById("photo-lightbox-modal").addEventListener("click", (e) => {
+      if (e.target.id === "photo-lightbox-modal") closeModal("photo-lightbox-modal");
+    });
+    document.getElementById("lightbox-prev-btn").addEventListener("click", () => {
+      lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
+      updateLightboxView();
+    });
+    document.getElementById("lightbox-next-btn").addEventListener("click", () => {
+      lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
+      updateLightboxView();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal("photo-lightbox-modal");
+    });
 
     const MODULE_LABELS = {
       "module-1": "บทที่ 1: Sun is Life",
       "module-2": "บทที่ 2: Impact of the Sun",
       "module-3": "บทที่ 3: Uses of Solar Energy",
       "module-4": "บทที่ 4: Go Solar",
+      general: "ภาพรวม / กิจกรรมค่าย",
     };
 
     function openModal(id) {
@@ -180,36 +265,135 @@
         openAuthModal("login");
         return;
       }
-      const dateInput = document.querySelector('#activity-form input[name="activityDate"]');
+      editingPostId = null;
+      const form = document.getElementById("activity-form");
+      form.reset();
+      uploadedImages = [];
+      renderUploadPreviews();
+      document.getElementById("activity-modal-title").textContent = "อัปโหลดบันทึกกิจกรรม Scouts Go Solar";
+      document.getElementById("activity-submit-btn").textContent = "บันทึกและเผยแพร่กิจกรรม";
+      const ambWrap = document.getElementById("ambassador-toggle-wrap");
+      if (isAdminUser(currentUser)) {
+        ambWrap.classList.remove("hidden");
+        form.elements.isAmbassador.checked = true;
+      } else {
+        ambWrap.classList.add("hidden");
+        form.elements.isAmbassador.checked = false;
+      }
+      const dateInput = form.querySelector('input[name="activityDate"]');
       if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
       openModal("activity-modal");
     });
 
-    document.getElementById("activity-image-file").addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        uploadedImageDataUrl = "";
-        document.getElementById("activity-image-preview-wrap").classList.add("hidden");
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (ev) => {
+    function recompressDataUrl(src, maxW, quality) {
+      return new Promise((resolve) => {
+        if (!src || !src.startsWith("data:image/")) {
+          resolve(src);
+          return;
+        }
         const img = new Image();
         img.onload = () => {
-          const maxW = 800;
           const scale = img.width > maxW ? maxW / img.width : 1;
           const canvas = document.createElement("canvas");
           canvas.width = Math.round(img.width * scale);
           canvas.height = Math.round(img.height * scale);
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          uploadedImageDataUrl = canvas.toDataURL("image/jpeg", 0.78);
-          document.getElementById("activity-image-preview").src = uploadedImageDataUrl;
-          document.getElementById("activity-image-preview-wrap").classList.remove("hidden");
+          resolve(canvas.toDataURL("image/jpeg", quality));
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        img.onerror = () => resolve(src);
+        img.src = src;
+      });
+    }
+
+    async function autoFitImages() {
+      const steps = [
+        [800, 0.58],
+        [640, 0.50],
+        [520, 0.44],
+        [440, 0.40],
+        [360, 0.35],
+      ];
+      const maxBytes = 850000;
+      for (const [w, q] of steps) {
+        const total = uploadedImages.reduce((sum, s) => sum + s.length, 0);
+        if (total <= maxBytes) break;
+        uploadedImages = await Promise.all(uploadedImages.map((s) => recompressDataUrl(s, w, q)));
+      }
+    }
+
+    function compressImageFile(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          resolve(await recompressDataUrl(ev.target.result, 1000, 0.72));
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderUploadPreviews() {
+      const wrap = document.getElementById("activity-image-preview-wrap");
+      const listEl = document.getElementById("activity-image-preview-list");
+      const sizeEl = document.getElementById("activity-image-size");
+      if (!uploadedImages.length) {
+        wrap.classList.add("hidden");
+        listEl.innerHTML = "";
+        return;
+      }
+      wrap.classList.remove("hidden");
+      listEl.innerHTML = uploadedImages
+        .map(
+          (src, idx) => `
+          <div class="relative group rounded-lg overflow-hidden border border-slate-200 h-16 bg-slate-100">
+            <img src="${src}" alt="Preview ${idx + 1}" class="w-full h-full object-cover" />
+            <button type="button" data-remove-img="${idx}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-slate-900/80 text-white text-xs flex items-center justify-center hover:bg-rose-600">&times;</button>
+          </div>
+        `
+        )
+        .join("");
+
+      const totalKb = Math.round(
+        uploadedImages.reduce((sum, s) => sum + (s.length * 3) / 4, 0) / 1024
+      );
+      if (sizeEl) {
+        sizeEl.textContent = `เลือกแล้ว ${uploadedImages.length}/30 รูป • ขนาดรวม ~${totalKb} KB (คมชัด 1000px)`;
+        sizeEl.className = "text-[11px] text-emerald-700 font-medium";
+      }
+
+      listEl.querySelectorAll("[data-remove-img]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-remove-img"));
+          uploadedImages.splice(idx, 1);
+          renderUploadPreviews();
+        });
+      });
+    }
+
+    document.getElementById("clear-all-images-btn").addEventListener("click", () => {
+      uploadedImages = [];
+      renderUploadPreviews();
+    });
+
+    document.getElementById("activity-image-file").addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const slotsLeft = 30 - uploadedImages.length;
+      if (slotsLeft <= 0) {
+        alert("อัปโหลดได้สูงสุด 30 รูปต่อกิจกรรมครับ");
+        e.target.value = "";
+        return;
+      }
+      const chosen = files.slice(0, slotsLeft);
+      if (files.length > slotsLeft) {
+        alert(`เลือกเพิ่มได้อีก ${slotsLeft} รูป (สูงสุด 30 รูปต่อกิจกรรม)`);
+      }
+      for (const f of chosen) {
+        const dataUrl = await compressImageFile(f);
+        uploadedImages.push(dataUrl);
+      }
+      e.target.value = "";
+      renderUploadPreviews();
     });
 
     function renderActivities() {
@@ -251,13 +435,37 @@
         .map(
           (a) => {
             const isPending = a.status === "pending";
+            const rawImgs = Array.isArray(a.images) && a.images.length ? a.images : a.imageUrl ? [a.imageUrl] : [];
+            const validImgs = rawImgs.map((u) => sanitizeUrl(u, true)).filter(Boolean);
+            const coverUrl = validImgs[0] || "";
             return `
         <article class="bg-white rounded-2xl border ${isPending ? "border-amber-400 ring-2 ring-amber-200" : "border-slate-200"} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
           ${
-            sanitizeUrl(a.imageUrl, true)
-              ? `<div class="h-44 bg-slate-100 overflow-hidden flex items-center justify-center relative">
-                  <img src="${escapeHtml(sanitizeUrl(a.imageUrl, true))}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" />
-                  ${isPending ? `<span class="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold shadow">${t("รออนุมัติ", "Pending Approval")}</span>` : ""}
+            coverUrl
+              ? `<div class="bg-slate-100 relative">
+                  <div class="h-44 overflow-hidden flex items-center justify-center relative group cursor-zoom-in" data-open-lightbox="${escapeHtml(a.id)}">
+                    <img id="act-main-img-${escapeHtml(a.id)}" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                    <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/65 text-white text-[10px] font-medium opacity-0 group-hover:opacity-100 transition">🔍 คลิกขยายรูป</span>
+                    ${validImgs.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">📷 ${validImgs.length} รูป</span>` : ""}
+                    ${isPending ? `<span class="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold shadow">${t("รออนุมัติ", "Pending Approval")}</span>` : ""}
+                  </div>
+                  ${
+                    validImgs.length > 1
+                      ? `<div class="grid grid-cols-5 gap-1 p-1.5 bg-slate-100 border-t border-slate-200">
+                          ${validImgs
+                            .slice(0, 10)
+                            .map(
+                              (imgSrc, idx) => `
+                            <button type="button" data-card-thumb="${escapeHtml(a.id)}" data-thumb-src="${escapeHtml(imgSrc)}" class="relative h-11 rounded overflow-hidden border-2 ${idx === 0 ? "border-amber-500" : "border-transparent hover:border-slate-300"} transition">
+                              <img src="${escapeHtml(imgSrc)}" alt="Photo ${idx + 1}" class="w-full h-full object-cover" />
+                              ${idx === 9 && validImgs.length > 10 ? `<span class="absolute inset-0 bg-slate-900/70 text-white text-[11px] font-bold flex items-center justify-center">+${validImgs.length - 10}</span>` : ""}
+                            </button>
+                          `
+                            )
+                            .join("")}
+                        </div>`
+                      : ""
+                  }
                 </div>`
               : `<div class="h-32 bg-gradient-to-br from-amber-50 to-emerald-50 flex items-center justify-center relative">
                   <img src="assets/sgs-badge.png" alt="SGS" class="w-16 h-16 opacity-80 object-contain" />
@@ -275,7 +483,14 @@
             </div>
             <div class="pt-3 border-t border-slate-100 space-y-2">
               <div class="text-xs text-slate-500">
-                <div class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || a.authorName))}</div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || a.authorName))}</span>
+                  ${
+                    a.isAmbassador
+                      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-[#4D2A7B] border border-purple-200">🏅 Scouts Go Solar Ambassador Thailand #4</span>`
+                      : ""
+                  }
+                </div>
                 <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || a.province))}</div>
               </div>
               ${
@@ -286,6 +501,7 @@
                           ? `<button data-approve-id="${escapeHtml(a.id)}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">${t("อนุมัติ", "Approve")}</button>`
                           : ""
                       }
+                      <button data-edit-id="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold transition">${t("แก้ไข", "Edit")}</button>
                       <button data-delete-id="${escapeHtml(a.id)}" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">${t("ลบ", "Delete")}</button>
                     </div>`
                   : ""
@@ -297,6 +513,58 @@
           }
         )
         .join("");
+
+      grid.querySelectorAll("[data-open-lightbox]").forEach((box) => {
+        box.addEventListener("click", () => {
+          const postId = box.getAttribute("data-open-lightbox");
+          const post = allActivities.find((x) => x.id === postId);
+          if (!post) return;
+          const rawImgs = Array.isArray(post.images) && post.images.length ? post.images : post.imageUrl ? [post.imageUrl] : [];
+          const validImgs = rawImgs.map((u) => sanitizeUrl(u, true)).filter(Boolean);
+          const currentMain = document.getElementById(`act-main-img-${postId}`)?.src;
+          const startIdx = Math.max(0, validImgs.findIndex((u) => currentMain && currentMain.endsWith(u) || u === currentMain));
+          openLightbox(validImgs, startIdx, t(post.title, post.titleEn || post.title));
+        });
+      });
+
+      grid.querySelectorAll("[data-card-thumb]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cardId = btn.getAttribute("data-card-thumb");
+          const src = btn.getAttribute("data-thumb-src");
+          const mainImg = document.getElementById(`act-main-img-${cardId}`);
+          if (mainImg && src) mainImg.src = src;
+          grid.querySelectorAll(`[data-card-thumb="${cardId}"]`).forEach((b) => {
+            b.className =
+              b === btn
+                ? "h-11 rounded overflow-hidden border-2 border-amber-500 transition"
+                : "h-11 rounded overflow-hidden border-2 border-transparent hover:border-slate-300 transition";
+          });
+        });
+      });
+
+      grid.querySelectorAll("[data-edit-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (!isAdminUser(currentUser)) return;
+          const post = allActivities.find((x) => x.id === btn.getAttribute("data-edit-id"));
+          if (!post) return;
+          editingPostId = post.id;
+          const form = document.getElementById("activity-form");
+          form.elements.title.value = post.title || "";
+          form.elements.moduleId.value = post.moduleId || "module-3";
+          form.elements.activityDate.value = post.activityDate || new Date().toISOString().slice(0, 10);
+          form.elements.description.value = post.description || "";
+          form.elements.imageUrlInput.value = "";
+          const existingImgs = Array.isArray(post.images) && post.images.length ? post.images : post.imageUrl ? [post.imageUrl] : [];
+          uploadedImages = [...existingImgs];
+          renderUploadPreviews();
+          document.getElementById("activity-modal-title").textContent = "แก้ไขบันทึกกิจกรรม";
+          document.getElementById("activity-submit-btn").textContent = "บันทึกการแก้ไข";
+          const ambWrap = document.getElementById("ambassador-toggle-wrap");
+          ambWrap.classList.remove("hidden");
+          form.elements.isAmbassador.checked = post.isAmbassador !== false;
+          openModal("activity-modal");
+        });
+      });
 
       grid.querySelectorAll("[data-approve-id]").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -333,31 +601,57 @@
     document.getElementById("activity-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!currentUser) return;
-      const fd = new FormData(e.target);
-      const moduleId = fd.get("moduleId");
-      const finalImageUrl = uploadedImageDataUrl || (fd.get("imageUrlInput") || "").trim();
-      const admin = isAdminUser(currentUser);
-      await createActivityPost({
-        uid: currentUser.uid,
-        authorName: currentUser.profile?.fullName || currentUser.email,
-        scoutUnit: currentUser.profile?.scoutUnit,
-        province: currentUser.profile?.province,
-        moduleId,
-        moduleLabel: MODULE_LABELS[moduleId] || moduleId,
-        title: fd.get("title"),
-        description: fd.get("description"),
-        activityDate: fd.get("activityDate"),
-        imageUrl: finalImageUrl,
-        isAdmin: admin,
-      });
-      e.target.reset();
-      uploadedImageDataUrl = "";
-      document.getElementById("activity-image-preview-wrap").classList.add("hidden");
-      closeModal("activity-modal");
-      if (!admin) {
-        alert(t("ส่งบันทึกกิจกรรมเรียบร้อยแล้ว! กิจกรรมของคุณจะแสดงบนแดชบอร์ดเมื่อ Admin ตรวจสอบอนุมัติ", "Activity submitted! It will appear on the public dashboard once approved by Admin."));
+      const submitBtn = document.getElementById("activity-submit-btn");
+      const prevBtnText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "กำลังบันทึกข้อมูลและรูปภาพ...";
+      try {
+        const fd = new FormData(e.target);
+        const moduleId = fd.get("moduleId");
+        const urlInput = (fd.get("imageUrlInput") || "").trim();
+        const finalImages = uploadedImages.length ? [...uploadedImages] : urlInput ? [urlInput] : [];
+        const admin = isAdminUser(currentUser);
+        const wasEditing = Boolean(editingPostId);
+        if (editingPostId) {
+          await updateActivityPost(editingPostId, {
+            moduleId,
+            moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+            title: fd.get("title"),
+            description: fd.get("description"),
+            activityDate: fd.get("activityDate"),
+            images: finalImages,
+            imageUrl: finalImages[0] || "",
+            isAmbassador: admin ? e.target.elements.isAmbassador.checked : undefined,
+          });
+        } else {
+          await createActivityPost({
+            uid: currentUser.uid,
+            authorName: currentUser.profile?.fullName || currentUser.email,
+            scoutUnit: currentUser.profile?.scoutUnit,
+            province: currentUser.profile?.province,
+            moduleId,
+            moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+            title: fd.get("title"),
+            description: fd.get("description"),
+            activityDate: fd.get("activityDate"),
+            images: finalImages,
+            imageUrl: finalImages[0] || "",
+            isAdmin: admin,
+          });
+        }
+        editingPostId = null;
+        e.target.reset();
+        uploadedImages = [];
+        renderUploadPreviews();
+        closeModal("activity-modal");
+        if (!admin && !wasEditing) {
+          alert(t("ส่งบันทึกกิจกรรมเรียบร้อยแล้ว! กิจกรรมของคุณจะแสดงบนแดชบอร์ดเมื่อ Admin ตรวจสอบอนุมัติ", "Activity submitted! It will appear on the public dashboard once approved by Admin."));
+        }
+        await loadActivities();
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = prevBtnText;
       }
-      await loadActivities();
     });
 
     function updateFilterLabels() {
@@ -367,6 +661,7 @@
         "module-2": t("บทที่ 2: Impact", "Module 2: Impact"),
         "module-3": t("บทที่ 3: Uses", "Module 3: Uses"),
         "module-4": t("บทที่ 4: Go Solar", "Module 4: Go Solar"),
+        general: t("ภาพรวม / ค่าย", "General / Camp"),
         pending: t("รออนุมัติ", "Pending"),
       };
       document.querySelectorAll("#activity-filters button").forEach((b) => {
@@ -391,6 +686,7 @@
       renderNavbar("activities", user);
       updateFilterLabels();
       const admin = isAdminUser(user);
+      document.getElementById("open-add-activity-btn").classList.toggle("hidden", !user);
       document.getElementById("stat-pending-card").classList.toggle("hidden", !admin);
       document.getElementById("filter-pending-btn").classList.toggle("hidden", !admin);
       renderActivities();

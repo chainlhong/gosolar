@@ -12,6 +12,59 @@ export const COURSE_INFO = {
   totalQuestions: 20,
 };
 
+export const SONG_INFO = {
+  title: "เพลง Scouts Go Solar",
+  titleEn: "Scouts Go Solar Song",
+  subtitle: "เพลงประกอบกิจกรรมค่ายและรอบกองไฟ Solar Campfire",
+  subtitleEn: "Official Scout Campfire & Solar Activity Song",
+  credit: "คำร้องภาษาไทยโดย: ครูสวัสดิ์ เจริญบุญ (ครูสวัสดิ์ พาทำ)",
+  creditEn: "Thai Lyrics by: Kru Sawat Charoenbun (Kru Sawat Pha Tham)",
+  tracks: [
+    { id: "th-samcha-rock", label: "TH • สามช่าร็อก 1", labelEn: "TH • Sam Cha Rock 1", url: "songs/th samcha rock.mp3", lang: "th" },
+    { id: "th-samcha-rock-2", label: "TH • สามช่าร็อก 2", labelEn: "TH • Sam Cha Rock 2", url: "songs/th samcha rock 2.mp3", lang: "th" },
+    { id: "th-punk-rock", label: "TH • พังก์ร็อก", labelEn: "TH • Punk Rock", url: "songs/th punk rock.mp3", lang: "th" },
+    { id: "th-country-rock", label: "TH • คันทรี่ร็อก", labelEn: "TH • Country Rock", url: "songs/th country rock.mp3", lang: "th" },
+    { id: "en-kpop-1", label: "EN • K-Pop Ver. 1", labelEn: "EN • K-Pop Ver. 1", url: "songs/eng scouts go solar k-pop ver..mp3", lang: "en" },
+    { id: "en-kpop-2", label: "EN • K-Pop Ver. 2", labelEn: "EN • K-Pop Ver. 2", url: "songs/eng scouts go solar k-pop ver2.mp3", lang: "en" },
+    { id: "en-kpop-3", label: "EN • K-Pop Ver. 3", labelEn: "EN • K-Pop Ver. 3", url: "songs/eng scouts go solar k-pop ver3.mp3", lang: "en" },
+  ],
+  lyrics: `แสงแห่งสุริยา ส่องมา ในปฐพี
+บอกเรื่องราวดีดี  ให้ Scouts เรา Go Solar
+ลูกเสือร่วมรวมพลัง ดุจดัง  แสงสุริยา
+Scouts Go Solar  จึงมา  สร้างพลังงาน
+
+แสงแดดแผดแสง  ร้อนแรง เราไม่เคยบ่น
+เราลูกเสือทุกคน อดทน  และเห็นคุณค่า
+จะร้อนแรงเพียงไหน จิตใจ  ชุ่มเย็นอุรา
+Scouts Go Solar นำพา สู่เป้าหมายที่ยั่งยืน
+
+เราลูกเสือไทย พร้อมใจ  ร่วมแรงพัฒนา
+ใช้แสงสุริยา เปลี่ยนมา  เป็นพลังสร้างโลก
+น้ำมันถ่านหิน หมดสิ้น แต่แสงแดดยังคง
+ชีวิตยังดำรง ยืนยง Scouts Go Solar`,
+  lyricsEn: `[Verse 1]
+The sun's radiant light shines upon our path,
+Telling tales of goodness, urging scouts to go solar.
+Young scouts together, pooling our strength,
+Just like the sun's rays, Scouts go solar, to create energy.
+
+[Chorus]
+The scorching intensity of the sun's rays, we never complain,
+All of us scouts endure, recognizing our worth.
+No matter how intense the heat, our spirits remain cool,
+Scouts go solar, guiding us towards lasting goals.
+
+[Verse 2]
+We are scouts, ready to join the force of development,
+Using solar light, transforming it into a power for the world.
+As fossil fuels dwindle, the sun's rays persist,
+Life still thrives, steadfastly, scouts go solar.
+
+[Outro]
+Scouts go solar, scouts go solar,
+Scouts go solar.`,
+};
+
 export const MODULES = [
   {
     id: "module-1",

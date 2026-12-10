@@ -3,7 +3,7 @@ import { firebaseConfig, isFirebaseConfigured, ADMIN_EMAILS } from "./firebase-c
 const DEMO_USERS_KEY = "sgs_demo_users";
 const DEMO_SESSION_KEY = "sgs_demo_session";
 const DEMO_CERTS_KEY = "sgs_demo_certs";
-const DEMO_JOURNALS_KEY = "sgs_demo_journals_v5";
+const DEMO_JOURNALS_KEY = "sgs_demo_journals_v6";
 const DEMO_ACTIVITIES_KEY = "sgs_demo_activities_v2";
 
 let fbApp = null;
@@ -260,41 +260,110 @@ export async function markModuleCompleted(uid, moduleId) {
   return user;
 }
 
+export async function getUserActivityStatus(uid) {
+  if (!uid) return { approved: 0, pending: 0 };
+  if (await ensureFirebase()) {
+    try {
+      const { collection, getDocs, query, where } = fbModules;
+      const q = query(collection(fbDb, "activity_posts"), where("uid", "==", uid));
+      const snap = await getDocs(q);
+      let approved = 0;
+      let pending = 0;
+      snap.docs.forEach((d) => {
+        const st = d.data().status || "approved";
+        if (st === "approved") approved++;
+        else if (st === "pending") pending++;
+      });
+      return { approved, pending };
+    } catch (err) {
+      console.warn("getUserActivityStatus fallback:", err);
+      return { approved: 0, pending: 0 };
+    }
+  }
+  const posts = getDemoActivities().filter((a) => a.uid === uid);
+  return {
+    approved: posts.filter((a) => (a.status || "approved") === "approved").length,
+    pending: posts.filter((a) => a.status === "pending").length,
+  };
+}
+
+async function issueCertificateRecord(uid, profile, score, total) {
+  const certId = generateCertId();
+  const nowIso = new Date().toISOString();
+  const certRecord = {
+    certificateId: certId,
+    uid,
+    fullName: profile.fullName,
+    scoutUnit: profile.scoutUnit,
+    province: profile.province,
+    scoutLevel: profile.scoutLevel,
+    courseTitle: "Scouts Go Solar (Earth Tribe - WOSM)",
+    score,
+    total,
+    issuedAt: nowIso,
+    status: "valid",
+  };
+
+  if (await ensureFirebase()) {
+    const { doc, setDoc } = fbModules;
+    await setDoc(doc(fbDb, "certificates", certId), certRecord);
+  } else {
+    const certs = getDemoCerts();
+    certs[certId] = certRecord;
+    saveDemoCerts(certs);
+  }
+  return certId;
+}
+
+export async function claimCertificate(uid) {
+  const profile = await getUserProfile(uid);
+  if (!profile) throw new Error("ไม่พบข้อมูลผู้ใช้");
+  if (profile.certificateId) return { ok: true, certificateId: profile.certificateId, profile };
+
+  const completedCount = (profile.completedModules || []).length;
+  const quizPassed = Boolean(profile.quizPassed);
+  const { approved } = await getUserActivityStatus(uid);
+
+  if (completedCount < 4 || !quizPassed || approved < 2) {
+    return {
+      ok: false,
+      completedCount,
+      quizPassed,
+      approvedActivities: approved,
+    };
+  }
+
+  const certId = await issueCertificateRecord(uid, profile, profile.quizScore || 16, profile.quizTotal || 20);
+
+  if (await ensureFirebase()) {
+    const { doc, updateDoc, getDoc } = fbModules;
+    const ref = doc(fbDb, "users", uid);
+    await updateDoc(ref, { certificateId: certId });
+    const snap = await getDoc(ref);
+    return { ok: true, certificateId: certId, profile: snap.data() };
+  }
+
+  const users = getDemoUsers();
+  users[uid] = { ...profile, certificateId: certId };
+  saveDemoUsers(users);
+  notifyDemoListeners({ uid, email: profile.email, profile: users[uid] });
+  return { ok: true, certificateId: certId, profile: users[uid] };
+}
+
 export async function submitQuizResult(uid, { score, total, passed }) {
   const profile = await getUserProfile(uid);
   if (!profile) throw new Error("ไม่พบข้อมูลผู้ใช้");
 
-  let certId = profile.certificateId;
+  let certId = profile.certificateId || null;
   const nowIso = new Date().toISOString();
-
-  if (passed && !certId) {
-    certId = generateCertId();
-    const certRecord = {
-      certificateId: certId,
-      uid,
-      fullName: profile.fullName,
-      scoutUnit: profile.scoutUnit,
-      province: profile.province,
-      scoutLevel: profile.scoutLevel,
-      courseTitle: "Scouts Go Solar (Earth Tribe - WOSM)",
-      score,
-      total,
-      issuedAt: nowIso,
-      status: "valid",
-    };
-
-    if (await ensureFirebase()) {
-      const { doc, setDoc } = fbModules;
-      await setDoc(doc(fbDb, "certificates", certId), certRecord);
-    } else {
-      const certs = getDemoCerts();
-      certs[certId] = certRecord;
-      saveDemoCerts(certs);
-    }
-  }
-
   const bestScore = Math.max(profile.quizScore || 0, score);
   const isNowPassed = Boolean(profile.quizPassed || passed);
+  const completedCount = (profile.completedModules || []).length;
+  const { approved, pending } = await getUserActivityStatus(uid);
+
+  if (isNowPassed && completedCount >= 4 && approved >= 2 && !certId) {
+    certId = await issueCertificateRecord(uid, profile, bestScore, total);
+  }
 
   if (await ensureFirebase()) {
     const { doc, updateDoc, getDoc } = fbModules;
@@ -303,11 +372,17 @@ export async function submitQuizResult(uid, { score, total, passed }) {
       quizScore: bestScore,
       quizTotal: total,
       quizPassed: isNowPassed,
-      certificateId: certId || null,
+      certificateId: certId,
       lastQuizAt: nowIso,
     });
     const snap = await getDoc(ref);
-    return { profile: snap.data(), certificateId: certId };
+    return {
+      profile: snap.data(),
+      certificateId: certId,
+      completedCount,
+      approvedActivities: approved,
+      pendingActivities: pending,
+    };
   }
 
   const users = getDemoUsers();
@@ -316,12 +391,18 @@ export async function submitQuizResult(uid, { score, total, passed }) {
     quizScore: bestScore,
     quizTotal: total,
     quizPassed: isNowPassed,
-    certificateId: certId || null,
+    certificateId: certId,
     lastQuizAt: nowIso,
   };
   saveDemoUsers(users);
   notifyDemoListeners({ uid, email: profile.email, profile: users[uid] });
-  return { profile: users[uid], certificateId: certId };
+  return {
+    profile: users[uid],
+    certificateId: certId,
+    completedCount,
+    approvedActivities: approved,
+    pendingActivities: pending,
+  };
 }
 
 export async function getCertificateById(certId) {
@@ -338,97 +419,387 @@ export async function getCertificateById(certId) {
   return certs[cleanId] || null;
 }
 
-// ---------- Monthly Journals (WOSM / Solafrica Newsletters) ----------
+// ---------- Newsletters (WOSM / Solafrica Official Newsletters) ----------
 const DEFAULT_JOURNALS = [
   {
-    id: "wosm-newsletter-2026-1st",
-    issueLabel: "ฉบับ First Edition 2026",
-    issueLabelEn: "First Edition 2026",
-    month: "2026-11",
-    title: "Scouts Go Solar Newsletter — First Edition 2026 (WOSM Official)",
+    id: "sgs-newsletter-2025-sep-dec",
+    issueLabel: "ฉบับ ก.ย. – ธ.ค. 2025",
+    issueLabelEn: "Sep – Dec 2025",
+    month: "2025-12",
+    title: "Scouts Go Solar Newsletter — September to December 2025",
     summary:
-      "วารสารอย่างเป็นทางการขององค์การลูกเสือโลก (WOSM) รวบรวมความสำเร็จของทูตเยาวชน Scouts Go Solar Ambassadors โครงการพลังงานสะอาดในประเทศต่าง ๆ และแนวทาง Earth Tribe ล่าสุด",
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนกันยายน – ธันวาคม 2025 สรุปกิจกรรมพลังงานแสงอาทิตย์และโครงการสิ่งแวดล้อมของลูกเสือทั่วโลกช่วงปลายปี 2025",
     summaryEn:
-      "Official WOSM newsletter highlighting achievements of Scouts Go Solar Ambassadors, national clean energy projects, and the latest Earth Tribe updates.",
+      "Scouts Go Solar Newsletter (Sep–Dec 2025) highlighting global Scout solar energy activities and sustainability projects in late 2025.",
     content:
-      "วารสารฉบับ First Edition 2026 จาก WOSM Learning Zone นำเสนอเรื่องราวการขับเคลื่อนพลังงานแสงอาทิตย์โดยลูกเสือทั่วโลก กิจกรรมอบรมผู้นำเยาวชน และความร่วมมือกับ Solafrica ในการขยายผลโครงการ Earth Tribe",
+      "รวมเรื่องราวการขับเคลื่อนพลังงานสะอาด โครงการค่ายลูกเสือพลังงานแสงอาทิตย์ และการดำเนินงานภายใต้กรอบ Earth Tribe จากองค์การลูกเสือแห่งชาติทั่วโลก",
     contentEn:
-      "The First Edition 2026 newsletter from WOSM Learning Zone showcases youth-led solar energy initiatives worldwide, leader trainings, and Solafrica's collaboration under the Earth Tribe.",
-    referenceUrl: "assets/newsletters/Scouts-Go-Solar-Newsletter-2026-First-Edition.pdf",
-    authorName: "WOSM Learning Zone",
-    createdAt: "2026-11-01T09:00:00.000Z",
+      "Stories of youth-led clean energy action, solar Scout camps, and Earth Tribe initiatives from National Scout Organizations worldwide.",
+    referenceUrl: "assets/newsletters/2025_SgS Newsletter September-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2025-12-15T09:00:00.000Z",
+    isBuiltIn: true,
   },
   {
-    id: "wosm-newsletter-aug25-jan26",
-    issueLabel: "ฉบับ ส.ค. 2025 – ม.ค. 2026",
-    issueLabelEn: "Aug 2025 – Jan 2026",
-    month: "2026-01",
-    title: "Scouts Go Solar Newsletter — August 2025 to January 2026",
-    summary:
-      "สรุปกิจกรรมและโครงการ Scouts Go Solar ทั่วโลกในช่วงปลายปี 2025 ถึงต้นปี 2026 พร้อมตัวอย่างค่ายลูกเสือพลังงานแสงอาทิตย์และกิจกรรมชุมชน",
-    summaryEn:
-      "Global roundup of Scouts Go Solar projects from late 2025 to early 2026, featuring solar Scout camps and community action stories.",
-    content:
-      "ติดตามรายงานความก้าวหน้าขององค์การลูกเสือแห่งชาติ (NSOs) ในภูมิภาคต่าง ๆ ที่นำคู่มือ Scouts Go Solar ไปจัดค่าย Solar Workshop, การทำ Solar Cooker และโครงงานรักษ์โลก",
-    contentEn:
-      "Progress reports from National Scout Organizations (NSOs) across regions organizing Solar Workshops, Solar Cooker sessions, and climate action projects.",
-    referenceUrl: "assets/newsletters/Scouts-Go-Solar-Newsletter-Aug2025-Jan2026.pdf",
-    authorName: "WOSM Learning Zone",
-    createdAt: "2026-03-01T09:00:00.000Z",
-  },
-  {
-    id: "wosm-newsletter-jan-aug25",
+    id: "sgs-newsletter-2025-jan-aug",
     issueLabel: "ฉบับ ม.ค. – ส.ค. 2025",
     issueLabelEn: "Jan – Aug 2025",
     month: "2025-08",
     title: "Scouts Go Solar Newsletter — January to August 2025",
     summary:
-      "วารสาร Scouts Go Solar ช่วงเดือนมกราคม – สิงหาคม 2025 รวบรวมเรื่องราวความประทับใจ กิจกรรม Solar Lunch, SODIS และโครงการเยาวชนด้านพลังงานสะอาด",
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – สิงหาคม 2025 รวบรวมเรื่องราวความประทับใจ กิจกรรม Solar Lunch, SODIS และโครงการเยาวชนด้านพลังงานสะอาด",
     summaryEn:
-      "Scouts Go Solar Newsletter for Jan–Aug 2025 featuring inspiring stories, Solar Lunch, SODIS, and youth clean energy projects.",
+      "Scouts Go Solar Newsletter (Jan–Aug 2025) featuring inspiring stories, Solar Lunch, SODIS, and youth clean energy projects.",
     content:
       "ฉบับรวบรวมผลงานเด่นของลูกเสือและผู้กำกับในช่วงครึ่งปีแรกของปี 2025 รวมถึงแนวทางการเชื่อมโยงกิจกรรมเข้ากับเป้าหมายการพัฒนาที่ยั่งยืน SDG 7 และ SDG 13",
     contentEn:
-      "Highlights from Scouts and leaders during the first half of 2025, connecting hands-on solar activities to SDG 7 (Clean Energy) and SDG 13 (Climate Action).",
-    referenceUrl: "assets/newsletters/Scouts-Go-Solar-Newsletter-Jan-Aug2025.pdf",
-    authorName: "WOSM Learning Zone",
-    createdAt: "2025-09-01T09:00:00.000Z",
+      "Highlights from Scouts and leaders during Jan–Aug 2025, connecting hands-on solar activities to SDG 7 (Clean Energy) and SDG 13 (Climate Action).",
+    referenceUrl: "assets/newsletters/2025_SgS Newsletter January-August.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2025-08-31T09:00:00.000Z",
+    isBuiltIn: true,
   },
   {
-    id: "wosm-newsletter-jan-aug24",
+    id: "sgs-newsletter-2024-sep-dec",
+    issueLabel: "ฉบับ ก.ย. – ธ.ค. 2024",
+    issueLabelEn: "Sep – Dec 2024",
+    month: "2024-12",
+    title: "Scouts Go Solar Newsletter — September to December 2024",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงปลายปี 2024 (กันยายน – ธันวาคม 2024) รายงานกิจกรรมค่ายพลังงานแสงอาทิตย์และการขยายผลทูตเยาวชนทั่วโลก",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Sep–Dec 2024) reporting solar camp activities and Solar Ambassador outreach worldwide.",
+    content:
+      "ติดตามความคืบหน้าโครงการ Scouts Go Solar ในภูมิภาคต่าง ๆ ช่วงปลายปี 2024 พร้อมตัวอย่างกิจกรรมภาคสนามและเวิร์กช็อปพลังงานสะอาด",
+    contentEn:
+      "Regional updates from late 2024 featuring field workshops, solar cooking demonstrations, and clean energy education.",
+    referenceUrl: "assets/newsletters/2024_SgS Newsletter September-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2024-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2024-jan-aug",
     issueLabel: "ฉบับ ม.ค. – ส.ค. 2024",
     issueLabelEn: "Jan – Aug 2024",
     month: "2024-08",
     title: "Scouts Go Solar Newsletter — January to August 2024",
     summary:
-      "วารสาร Scouts Go Solar ย้อนหลังปี 2024 (มกราคม – สิงหาคม 2024) สรุปกิจกรรมทูตเยาวชนและค่ายพลังงานแสงอาทิตย์ในองค์การลูกเสือทั่วโลก",
+      "จดหมายข่าว Scouts Go Solar ปี 2024 (มกราคม – สิงหาคม 2024) สรุปกิจกรรมทูตเยาวชนและค่ายพลังงานแสงอาทิตย์ในองค์การลูกเสือทั่วโลก",
     summaryEn:
-      "2024 archive edition (Jan–Aug 2024) summarizing Solar Ambassador trainings and solar Scout camps worldwide.",
+      "2024 edition (Jan–Aug 2024) summarizing Solar Ambassador trainings and solar Scout camps worldwide.",
     content:
       "รายงานผลการจัดอบรม Scouts Go Solar Ambassadors และกิจกรรมส่งเสริมพลังงานสะอาดในค่ายลูกเสือระดับชาติและนานาชาติตลอดช่วงปี 2024",
     contentEn:
       "Reports from Scouts Go Solar Ambassador trainings and clean energy activities at national and international Scout camps throughout 2024.",
-    referenceUrl: "assets/newsletters/Scouts-Go-Solar-Newsletter-Jan-Aug2024.pdf",
-    authorName: "WOSM Learning Zone",
-    createdAt: "2024-09-01T09:00:00.000Z",
+    referenceUrl: "assets/newsletters/2024_SgS Newsletter January-August.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2024-08-31T09:00:00.000Z",
+    isBuiltIn: true,
   },
   {
-    id: "sgs-report-thailand-may2024",
-    issueLabel: "รายงานพิเศษ (พ.ค. 2024 • ประเทศไทย)",
-    issueLabelEn: "Special Report (May 2024 • Thailand)",
-    month: "2024-05",
-    title: "Report: Scouts Go Solar Regional Training in Thailand (May 2024)",
+    id: "sgs-newsletter-2023-jan-dec",
+    issueLabel: "ฉบับ ม.ค. – ธ.ค. 2023",
+    issueLabelEn: "Jan – Dec 2023",
+    month: "2023-12",
+    title: "Scouts Go Solar Newsletter — January to December 2023",
     summary:
-      "รายงานผลการฝึกอบรมระดับภูมิภาคเอเชีย-แปซิฟิก ณ ค่ายลูกเสือวชิราวุธ จ.ชลบุรี ประเทศไทย (1–5 พฤษภาคม 2024) ร่วมกับ Solafrica, WOSM และคณะลูกเสือแห่งชาติ",
+      "จดหมายข่าวสรุปภาพรวมตลอดปี 2023 (มกราคม – ธันวาคม 2023) รวมผลงานกิจกรรม Scouts Go Solar ในระดับนานาชาติ",
     summaryEn:
-      "Official report on the Asia-Pacific Regional Training at Vajiravudh Scout Camp, Chon Buri, Thailand (1–5 May 2024), organized by Solafrica, WOSM, and National Scout Organisation of Thailand.",
+      "Full-year 2023 edition (Jan–Dec 2023) compiling international Scouts Go Solar milestones and stories.",
     content:
-      "รวมสรุปบทเรียนการอบรมออนไลน์และภาคสนาม ณ ค่ายลูกเสือวชิราวุธ จ.ชลบุรี โดยมีผู้เข้าร่วม 23 คนจาก 11 ประเทศ พร้อมทีมวิทยากรจาก Solafrica, WOSM และ Solar Ambassadors (รวมถึง อ.ชาญศักดิ์ สงวนเกียรติสุข จากประเทศไทย) ครอบคลุมการสร้างเตาอบ Copenhagen Cooker, Solar Suitcase, Solar Record Player, Solar Beep, Solar Mario และ Solar Roadshow",
+      "สรุปความสำเร็จตลอดปี 2023 ของเครือข่าย Scouts Go Solar ทั้งการจัดอบรม การเผยแพร่คู่มือ และกิจกรรมลูกเสือรักษ์พลังงาน",
     contentEn:
-      "Comprehensive summary of the online and on-site training in Chon Buri with 23 participants from 11 countries, covering Copenhagen Cooker, Solar Suitcase, Solar Record Player, Solar Beep, Solar Mario, and Solar Roadshow.",
-    referenceUrl: "assets/newsletters/Report-Scouts-Go-Solar-Regional-Training-Thailand-May2024.pdf",
-    authorName: "Solafrica x WOSM",
-    createdAt: "2024-05-30T09:00:00.000Z",
+      "Annual recap of Scouts Go Solar trainings, handbook outreach, and youth climate action throughout 2023.",
+    referenceUrl: "assets/newsletters/2023_SgS Newsletter January-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2023-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2023-jan-aug",
+    issueLabel: "ฉบับ ม.ค. – ส.ค. 2023",
+    issueLabelEn: "Jan – Aug 2023",
+    month: "2023-08",
+    title: "Scouts Go Solar Newsletter — January to August 2023",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – สิงหาคม 2023 นำเสนอเรื่องราวการเรียนรู้พลังงานแสงอาทิตย์ในกองลูกเสือ",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jan–Aug 2023) showcasing solar learning activities in Scout troops.",
+    content:
+      "รวบรวมข่าวสารและกิจกรรมทดลองพลังงานแสงอาทิตย์จากองค์การลูกเสือในหลายประเทศช่วงครึ่งปีแรกของปี 2023",
+    contentEn:
+      "News and hands-on solar experiments from Scout organizations across multiple countries in the first eight months of 2023.",
+    referenceUrl: "assets/newsletters/2023_SGS Newsletter January-August.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2023-08-31T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2022-jan-dec",
+    issueLabel: "ฉบับ ม.ค. – ธ.ค. 2022",
+    issueLabelEn: "Jan – Dec 2022",
+    month: "2022-12",
+    title: "Scouts Go Solar Newsletter — January to December 2022",
+    summary:
+      "จดหมายข่าวสรุปตลอดปี 2022 (มกราคม – ธันวาคม 2022) ของโครงการ Scouts Go Solar",
+    summaryEn:
+      "Full-year 2022 Scouts Go Solar Newsletter (Jan–Dec 2022).",
+    content:
+      "บันทึกกิจกรรมพลังงานแสงอาทิตย์ การอบรมผู้นำ และความก้าวหน้าของโครงการ Scouts Go Solar ตลอดปี 2022",
+    contentEn:
+      "Highlights of solar workshops, leader trainings, and Scouts Go Solar progress throughout 2022.",
+    referenceUrl: "assets/newsletters/2022_SgS Newsletter January-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2022-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2022-jan-aug",
+    issueLabel: "ฉบับ ม.ค. – ส.ค. 2022",
+    issueLabelEn: "Jan – Aug 2022",
+    month: "2022-08",
+    title: "Scouts Go Solar Newsletter — January to August 2022",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – สิงหาคม 2022",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jan–Aug 2022).",
+    content:
+      "รายงานกิจกรรมลูกเสือและโครงการพลังงานสะอาดในชุมชนจากทั่วโลกช่วงมกราคม – สิงหาคม 2022",
+    contentEn:
+      "Community solar projects and Scout activities worldwide from January to August 2022.",
+    referenceUrl: "assets/newsletters/2022_SgS Newsletter January-August.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2022-08-31T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2021-jan-dec",
+    issueLabel: "ฉบับ ม.ค. – ธ.ค. 2021",
+    issueLabelEn: "Jan – Dec 2021",
+    month: "2021-12",
+    title: "Scouts Go Solar Newsletter — January to December 2021",
+    summary:
+      "จดหมายข่าวสรุปตลอดปี 2021 (มกราคม – ธันวาคม 2021) ของโครงการ Scouts Go Solar",
+    summaryEn:
+      "Full-year 2021 Scouts Go Solar Newsletter (Jan–Dec 2021).",
+    content:
+      "รวมเรื่องราวการปรับตัวและจัดกิจกรรมพลังงานแสงอาทิตย์สำหรับลูกเสือทั้งรูปแบบออนไลน์และภาคสนามตลอดปี 2021",
+    contentEn:
+      "Stories of online and in-person solar education activities for Scouts throughout 2021.",
+    referenceUrl: "assets/newsletters/2021_SgS Newsletter January-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2021-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2021-jan-aug",
+    issueLabel: "ฉบับ ม.ค. – ส.ค. 2021",
+    issueLabelEn: "Jan – Aug 2021",
+    month: "2021-08",
+    title: "Scouts Go Solar Newsletter — January to August 2021",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – สิงหาคม 2021",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jan–Aug 2021).",
+    content:
+      "สรุปความเคลื่อนไหวและกิจกรรมด้านพลังงานสะอาดของเยาวชนลูกเสือในช่วงครึ่งปีแรกของปี 2021",
+    contentEn:
+      "Updates and youth clean energy activities from January to August 2021.",
+    referenceUrl: "assets/newsletters/2021_SgS Newsletter January-August.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2021-08-31T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2020-jan-dec",
+    issueLabel: "ฉบับ ม.ค. – ธ.ค. 2020",
+    issueLabelEn: "Jan – Dec 2020",
+    month: "2020-12",
+    title: "Scouts Go Solar Newsletter — January to December 2020",
+    summary:
+      "จดหมายข่าวสรุปตลอดปี 2020 (มกราคม – ธันวาคม 2020) ของโครงการ Scouts Go Solar",
+    summaryEn:
+      "Full-year 2020 Scouts Go Solar Newsletter (Jan–Dec 2020).",
+    content:
+      "บันทึกกิจกรรมและการเรียนรู้ออนไลน์เรื่องพลังงานแสงอาทิตย์ของลูกเสือทั่วโลกในปี 2020",
+    contentEn:
+      "Global Scout solar learning initiatives and activities throughout 2020.",
+    referenceUrl: "assets/newsletters/2020_SgS Newsletter January-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2020-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2019-jan-dec",
+    issueLabel: "ฉบับ ม.ค. – ธ.ค. 2019",
+    issueLabelEn: "Jan – Dec 2019",
+    month: "2019-12",
+    title: "Scouts Go Solar Newsletter — January to December 2019",
+    summary:
+      "จดหมายข่าวสรุปตลอดปี 2019 (มกราคม – ธันวาคม 2019) ของโครงการ Scouts Go Solar",
+    summaryEn:
+      "Full-year 2019 Scouts Go Solar Newsletter (Jan–Dec 2019).",
+    content:
+      "รวมภาพบรรยากาศและรายงานกิจกรรมพลังงานแสงอาทิตย์ในค่ายลูกเสือและงานชุมนุมระดับนานาชาติปี 2019",
+    contentEn:
+      "Highlights from solar Scout camps and international Jamboree activities in 2019.",
+    referenceUrl: "assets/newsletters/2019_SgS Newsletter January-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2019-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2019-jan-aug",
+    issueLabel: "ฉบับ ม.ค. – ส.ค. 2019",
+    issueLabelEn: "Jan – Aug 2019",
+    month: "2019-08",
+    title: "Scouts Go Solar Newsletter — January to August 2019",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – สิงหาคม 2019",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jan–Aug 2019).",
+    content:
+      "ข่าวสารความร่วมมือและกิจกรรมเวิร์กช็อปพลังงานแสงอาทิตย์สำหรับลูกเสือช่วงมกราคม – สิงหาคม 2019",
+    contentEn:
+      "Collaboration news and solar workshops for Scouts from January to August 2019.",
+    referenceUrl: "assets/newsletters/2019_SgS Newsletter January-August.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2019-08-31T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2018-aug-dec",
+    issueLabel: "ฉบับ ส.ค. – ธ.ค. 2018",
+    issueLabelEn: "Aug – Dec 2018",
+    month: "2018-12",
+    title: "Scouts Go Solar Newsletter — August to December 2018",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนสิงหาคม – ธันวาคม 2018",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Aug–Dec 2018).",
+    content:
+      "สรุปกิจกรรมและเรื่องราวของผู้นำเยาวชนด้านพลังงานแสงอาทิตย์ในช่วงครึ่งปีหลังของปี 2018",
+    contentEn:
+      "Updates and youth solar leadership stories from August to December 2018.",
+    referenceUrl: "assets/newsletters/2018_SgS Newsletter August-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2018-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2018-jan-jul",
+    issueLabel: "ฉบับ ม.ค. – ก.ค. 2018",
+    issueLabelEn: "Jan – Jul 2018",
+    month: "2018-07",
+    title: "Scouts Go Solar Newsletter — January to July 2018",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – กรกฎาคม 2018",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jan–Jul 2018).",
+    content:
+      "รวบรวมข่าวสารการฝึกอบรมและกิจกรรม Scouts Go Solar ในช่วงต้นปี 2018",
+    contentEn:
+      "Training reports and Scouts Go Solar activities during January–July 2018.",
+    referenceUrl: "assets/newsletters/2018_SgS Newsletter January-July.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2018-07-31T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2017-aug-dec",
+    issueLabel: "ฉบับ ส.ค. – ธ.ค. 2017",
+    issueLabelEn: "Aug – Dec 2017",
+    month: "2017-12",
+    title: "Scouts Go Solar Newsletter — August to December 2017",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนสิงหาคม – ธันวาคม 2017",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Aug–Dec 2017).",
+    content:
+      "รายงานความก้าวหน้าและกิจกรรมพลังงานแสงอาทิตย์ของกองลูกเสือทั่วโลกในช่วงปลายปี 2017",
+    contentEn:
+      "Progress reports and global Scout solar activities in late 2017.",
+    referenceUrl: "assets/newsletters/2017_SgS Newsletter August-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2017-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2017-jan-jul",
+    issueLabel: "ฉบับ ม.ค. – ก.ค. 2017",
+    issueLabelEn: "Jan – Jul 2017",
+    month: "2017-07",
+    title: "Scouts Go Solar Newsletter — January to July 2017",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนมกราคม – กรกฎาคม 2017",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jan–Jul 2017).",
+    content:
+      "สรุปกิจกรรมและตัวอย่างการประยุกต์ใช้พลังงานแสงอาทิตย์ในค่ายลูกเสือช่วงต้นปี 2017",
+    contentEn:
+      "Summary of activities and solar applications in Scout camps in early 2017.",
+    referenceUrl: "assets/newsletters/2017_SgS Newsletter January-July.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2017-07-31T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2016-oct-dec",
+    issueLabel: "ฉบับ ต.ค. – ธ.ค. 2016",
+    issueLabelEn: "Oct – Dec 2016",
+    month: "2016-12",
+    title: "Scouts Go Solar Newsletter — October to December 2016",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนตุลาคม – ธันวาคม 2016",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Oct–Dec 2016).",
+    content:
+      "จดหมายข่าวยุคบุกเบิกของโครงการ Scouts Go Solar ช่วงปลายปี 2016",
+    contentEn:
+      "Early-edition Scouts Go Solar Newsletter from October to December 2016.",
+    referenceUrl: "assets/newsletters/2016_SgS Newsletter October-December.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2016-12-15T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2016-jul-sep",
+    issueLabel: "ฉบับ ก.ค. – ก.ย. 2016",
+    issueLabelEn: "Jul – Sep 2016",
+    month: "2016-09",
+    title: "Scouts Go Solar Newsletter — July to September 2016",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ช่วงเดือนกรกฎาคม – กันยายน 2016",
+    summaryEn:
+      "Scouts Go Solar Newsletter (Jul–Sep 2016).",
+    content:
+      "เรื่องราวและกิจกรรมลูกเสือพลังงานแสงอาทิตย์ในช่วงกรกฎาคม – กันยายน 2016",
+    contentEn:
+      "Stories and solar Scout activities from July to September 2016.",
+    referenceUrl: "assets/newsletters/2016_SgS Newsletter July-September.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2016-09-30T09:00:00.000Z",
+    isBuiltIn: true,
+  },
+  {
+    id: "sgs-newsletter-2016-jan-jun",
+    issueLabel: "ฉบับ ม.ค. – มิ.ย. 2016",
+    issueLabelEn: "Jan – Jun 2016",
+    month: "2016-06",
+    title: "Scouts Go Solar Newsletter — January to June 2016",
+    summary:
+      "จดหมายข่าว Scouts Go Solar ฉบับแรกสุด (มกราคม – มิถุนายน 2016) จุดเริ่มต้นของการขับเคลื่อนพลังงานแสงอาทิตย์ในวงการลูกเสือ",
+    summaryEn:
+      "The inaugural Scouts Go Solar Newsletter (Jan–Jun 2016), marking the beginning of the solar Scouting movement.",
+    content:
+      "บันทึกจุดเริ่มต้นของโครงการ Scouts Go Solar และกิจกรรมนำร่องร่วมกับ Solafrica และองค์การลูกเสือโลก",
+    contentEn:
+      "Chronicling the launch of Scouts Go Solar and pilot activities with Solafrica and WOSM.",
+    referenceUrl: "assets/newsletters/2016_SgS Newsletter January-June.pdf",
+    authorName: "WOSM • Solafrica",
+    createdAt: "2016-06-30T09:00:00.000Z",
+    isBuiltIn: true,
   },
 ];
 
@@ -445,20 +816,35 @@ function getDemoJournals() {
   }
 }
 
+function sortJournalsDesc(list) {
+  return [...list].sort((a, b) => {
+    const mCmp = (b.month || "").localeCompare(a.month || "");
+    if (mCmp !== 0) return mCmp;
+    return (b.createdAt || "").localeCompare(a.createdAt || "");
+  });
+}
+
+function mergeWithBuiltInJournals(remoteList) {
+  const byId = new Map();
+  for (const item of DEFAULT_JOURNALS) byId.set(item.id, item);
+  for (const item of remoteList) byId.set(item.id, item);
+  return sortJournalsDesc(Array.from(byId.values()));
+}
+
 export async function getJournals() {
   if (await ensureFirebase()) {
     try {
       const { collection, getDocs, query, orderBy } = fbModules;
       const q = query(collection(fbDb, "journals"), orderBy("createdAt", "desc"));
       const snap = await getDocs(q);
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      return list.length ? list : [...DEFAULT_JOURNALS];
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data(), isBuiltIn: false }));
+      return mergeWithBuiltInJournals(list);
     } catch (err) {
       console.warn("Firestore journals fallback:", err);
-      return [...DEFAULT_JOURNALS];
+      return sortJournalsDesc(DEFAULT_JOURNALS);
     }
   }
-  return getDemoJournals().sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  return sortJournalsDesc(getDemoJournals());
 }
 
 export async function createJournal({ uid, authorName, issueLabel, month, title, summary, content, referenceUrl }) {
@@ -477,14 +863,25 @@ export async function createJournal({ uid, authorName, issueLabel, month, title,
   if (await ensureFirebase()) {
     const { collection, addDoc } = fbModules;
     const docRef = await addDoc(collection(fbDb, "journals"), record);
-    return { id: docRef.id, ...record };
+    return { id: docRef.id, ...record, isBuiltIn: false };
   }
 
   const list = getDemoJournals();
-  const item = { id: "journal_" + Date.now(), ...record };
+  const item = { id: "journal_" + Date.now(), ...record, isBuiltIn: false };
   list.unshift(item);
   localStorage.setItem(DEMO_JOURNALS_KEY, JSON.stringify(list));
   return item;
+}
+
+export async function deleteJournal(journalId) {
+  if (await ensureFirebase()) {
+    const { doc, deleteDoc } = fbModules;
+    await deleteDoc(doc(fbDb, "journals", journalId));
+    return;
+  }
+
+  const list = getDemoJournals().filter((j) => j.id !== journalId);
+  localStorage.setItem(DEMO_JOURNALS_KEY, JSON.stringify(list));
 }
 
 // ---------- Scout Activity Posts (User Uploads) ----------
@@ -527,6 +924,52 @@ function getDemoActivities() {
   }
 }
 
+function splitImagesForFirestore(cleanImages, maxChunkBytes = 550000) {
+  if (!cleanImages.length) return { inlineImages: [], overflowChunks: [] };
+  const totalBytes = cleanImages.reduce((sum, s) => sum + (s ? s.length : 0), 0);
+  if (totalBytes <= maxChunkBytes) {
+    return { inlineImages: cleanImages, overflowChunks: [] };
+  }
+  const inlineImages = [cleanImages[0]];
+  const overflowChunks = [];
+  let bucket = [];
+  let bucketBytes = 0;
+  for (let i = 1; i < cleanImages.length; i++) {
+    const img = cleanImages[i];
+    const len = img ? img.length : 0;
+    if (bucket.length > 0 && bucketBytes + len > maxChunkBytes) {
+      overflowChunks.push(bucket);
+      bucket = [];
+      bucketBytes = 0;
+    }
+    bucket.push(img);
+    bucketBytes += len;
+  }
+  if (bucket.length > 0) overflowChunks.push(bucket);
+  return { inlineImages, overflowChunks };
+}
+
+async function writePhotoChunks(postId, overflowChunks) {
+  if (!overflowChunks.length) return;
+  const { doc, setDoc } = fbModules;
+  await Promise.all(
+    overflowChunks.map((imgs, idx) =>
+      setDoc(doc(fbDb, "activity_posts", postId, "photo_chunks", `chunk_${idx}`), {
+        order: idx,
+        images: imgs,
+      })
+    )
+  );
+}
+
+async function clearPhotoChunks(postId) {
+  const { collection, getDocs, deleteDoc } = fbModules;
+  const snap = await getDocs(collection(fbDb, "activity_posts", postId, "photo_chunks"));
+  if (!snap.empty) {
+    await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+  }
+}
+
 export async function getActivityPosts() {
   if (await ensureFirebase()) {
     try {
@@ -534,7 +977,25 @@ export async function getActivityPosts() {
       const q = query(collection(fbDb, "activity_posts"), orderBy("createdAt", "desc"));
       const snap = await getDocs(q);
       const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      return list.length ? list : [...DEFAULT_ACTIVITIES];
+      if (!list.length) return [...DEFAULT_ACTIVITIES];
+
+      await Promise.all(
+        list.map(async (post) => {
+          if (post.chunkCount > 0) {
+            try {
+              const cSnap = await getDocs(collection(fbDb, "activity_posts", post.id, "photo_chunks"));
+              const chunks = cSnap.docs
+                .map((cd) => cd.data())
+                .sort((a, b) => (a.order || 0) - (b.order || 0));
+              const baseImgs = Array.isArray(post.images) ? post.images : post.imageUrl ? [post.imageUrl] : [];
+              post.images = [...baseImgs, ...chunks.flatMap((c) => c.images || [])];
+            } catch (err) {
+              console.warn("Load photo chunks fallback:", err);
+            }
+          }
+        })
+      );
+      return list;
     } catch (err) {
       console.warn("Firestore activities fallback:", err);
       return [...DEFAULT_ACTIVITIES];
@@ -554,8 +1015,11 @@ export async function createActivityPost({
   description,
   activityDate,
   imageUrl,
+  images,
   isAdmin = false,
 }) {
+  const cleanImages = Array.isArray(images) && images.length ? images.slice(0, 30) : imageUrl ? [imageUrl] : [];
+  const { inlineImages, overflowChunks } = splitImagesForFirestore(cleanImages);
   const record = {
     uid,
     authorName: authorName || "ลูกเสือ",
@@ -566,7 +1030,10 @@ export async function createActivityPost({
     title: title.trim(),
     description: description.trim(),
     activityDate: activityDate || new Date().toISOString().slice(0, 10),
-    imageUrl: imageUrl || "",
+    imageUrl: cleanImages[0] || "",
+    images: inlineImages,
+    chunkCount: overflowChunks.length,
+    isAmbassador: Boolean(isAdmin),
     status: isAdmin ? "approved" : "pending",
     createdAt: new Date().toISOString(),
   };
@@ -574,14 +1041,52 @@ export async function createActivityPost({
   if (await ensureFirebase()) {
     const { collection, addDoc } = fbModules;
     const docRef = await addDoc(collection(fbDb, "activity_posts"), record);
-    return { id: docRef.id, ...record };
+    await writePhotoChunks(docRef.id, overflowChunks);
+    return { id: docRef.id, ...record, images: cleanImages };
   }
 
   const list = getDemoActivities();
-  const item = { id: "act_" + Date.now(), ...record };
+  const item = { id: "act_" + Date.now(), ...record, images: cleanImages };
   list.unshift(item);
   localStorage.setItem(DEMO_ACTIVITIES_KEY, JSON.stringify(list));
   return item;
+}
+
+export async function updateActivityPost(
+  postId,
+  { moduleId, moduleLabel, title, description, activityDate, images, imageUrl, isAmbassador }
+) {
+  const cleanImages = Array.isArray(images) && images.length ? images.slice(0, 30) : imageUrl ? [imageUrl] : [];
+  const { inlineImages, overflowChunks } = splitImagesForFirestore(cleanImages);
+  const patch = {
+    moduleId,
+    moduleLabel,
+    title: title.trim(),
+    description: description.trim(),
+    activityDate: activityDate || new Date().toISOString().slice(0, 10),
+    imageUrl: cleanImages[0] || "",
+    images: inlineImages,
+    chunkCount: overflowChunks.length,
+    updatedAt: new Date().toISOString(),
+  };
+  if (typeof isAmbassador === "boolean") {
+    patch.isAmbassador = isAmbassador;
+  }
+
+  if (await ensureFirebase()) {
+    const { doc, updateDoc } = fbModules;
+    await clearPhotoChunks(postId);
+    await updateDoc(doc(fbDb, "activity_posts", postId), patch);
+    await writePhotoChunks(postId, overflowChunks);
+    return;
+  }
+
+  const list = getDemoActivities();
+  const idx = list.findIndex((a) => a.id === postId);
+  if (idx !== -1) {
+    list[idx] = { ...list[idx], ...patch, images: cleanImages };
+    localStorage.setItem(DEMO_ACTIVITIES_KEY, JSON.stringify(list));
+  }
 }
 
 export async function approveActivityPost(postId) {
@@ -601,9 +1106,156 @@ export async function approveActivityPost(postId) {
 export async function deleteActivityPost(postId) {
   if (await ensureFirebase()) {
     const { doc, deleteDoc } = fbModules;
+    await clearPhotoChunks(postId);
     await deleteDoc(doc(fbDb, "activity_posts", postId));
     return;
   }
   const list = getDemoActivities().filter((a) => a.id !== postId);
   localStorage.setItem(DEMO_ACTIVITIES_KEY, JSON.stringify(list));
+}
+
+// ---------- Site Appearance & Theme Settings ----------
+const SITE_SETTINGS_KEY = "sgs_site_settings_v1";
+
+export const SITE_THEMES = {
+  "solar-amber": {
+    id: "solar-amber",
+    name: "Solar Amber (ค่าเริ่มต้น)",
+    nameEn: "Solar Amber (Default)",
+    desc: "โทนพลังงานแสงอาทิตย์ อบอุ่น คู่สีม่วง WOSM",
+    swatches: ["#0f172a", "#f59e0b", "#4D2A7B"],
+  },
+  "earth-forest": {
+    id: "earth-forest",
+    name: "Earth Tribe Forest",
+    nameEn: "Earth Tribe Forest",
+    desc: "โทนเขียวธรรมชาติและทอง เหมาะกับค่ายสิ่งแวดล้อม",
+    swatches: ["#064e3b", "#10b981", "#f59e0b"],
+  },
+  "clean-ocean": {
+    id: "clean-ocean",
+    name: "Clean Sky & Ocean",
+    nameEn: "Clean Sky & Ocean",
+    desc: "โทนฟ้าน้ำทะเลสดใส สื่อถึงพลังงานสะอาดและอนาคต",
+    swatches: ["#0c4a6e", "#0ea5e9", "#f59e0b"],
+  },
+  "wosm-royal": {
+    id: "wosm-royal",
+    name: "WOSM Royal Purple",
+    nameEn: "WOSM Royal Purple",
+    desc: "โทนม่วงลูกเสือโลกและทอง ดูเป็นทางการและทรงพลัง",
+    swatches: ["#3b0764", "#7e22ce", "#fbbf24"],
+  },
+};
+
+export const DEFAULT_SITE_SETTINGS = {
+  theme: "solar-amber",
+  animations: true,
+  announcement: "",
+  announcementActive: false,
+};
+
+export function getCachedSiteSettings() {
+  try {
+    const raw = localStorage.getItem(SITE_SETTINGS_KEY);
+    if (!raw) return { ...DEFAULT_SITE_SETTINGS };
+    return { ...DEFAULT_SITE_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return { ...DEFAULT_SITE_SETTINGS };
+  }
+}
+
+export async function getSiteSettings() {
+  const cached = getCachedSiteSettings();
+  if (await ensureFirebase()) {
+    try {
+      const { doc, getDoc } = fbModules;
+      const snap = await getDoc(doc(fbDb, "site_settings", "appearance"));
+      if (snap.exists()) {
+        const merged = { ...DEFAULT_SITE_SETTINGS, ...snap.data() };
+        localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(merged));
+        return merged;
+      }
+    } catch (err) {
+      console.warn("Firestore site_settings fallback:", err);
+    }
+  }
+  return cached;
+}
+
+export async function saveSiteSettings(settings) {
+  const clean = {
+    theme: SITE_THEMES[settings.theme] ? settings.theme : "solar-amber",
+    animations: Boolean(settings.animations),
+    announcement: String(settings.announcement || "").trim().slice(0, 200),
+    announcementActive: Boolean(settings.announcementActive),
+    updatedAt: new Date().toISOString(),
+  };
+
+  localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(clean));
+
+  if (await ensureFirebase()) {
+    const { doc, setDoc } = fbModules;
+    await setDoc(doc(fbDb, "site_settings", "appearance"), clean, { merge: true });
+  }
+  return clean;
+}
+
+// ---------- Custom Songs (Admin-managed via site_settings/songs) ----------
+const CUSTOM_SONGS_KEY = "sgs_custom_songs_v1";
+
+export async function getCustomSongs() {
+  if (await ensureFirebase()) {
+    try {
+      const { doc, getDoc } = fbModules;
+      const snap = await getDoc(doc(fbDb, "site_settings", "songs"));
+      if (snap.exists() && Array.isArray(snap.data().items)) {
+        localStorage.setItem(CUSTOM_SONGS_KEY, JSON.stringify(snap.data().items));
+        return snap.data().items;
+      }
+      return [];
+    } catch (err) {
+      console.warn("Firestore custom songs fallback:", err);
+    }
+  }
+  try {
+    return JSON.parse(localStorage.getItem(CUSTOM_SONGS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+export async function addCustomSong({ label, url, lang, lyrics, credit }) {
+  const current = await getCustomSongs();
+  const item = {
+    id: "custom-song-" + Date.now(),
+    label: label.trim(),
+    labelEn: label.trim(),
+    url: url.trim(),
+    lang: (lang || "th").trim().toLowerCase(),
+    lyrics: (lyrics || "").trim(),
+    credit: (credit || "").trim(),
+    isCustom: true,
+    createdAt: new Date().toISOString(),
+  };
+  const updated = [...current, item];
+  localStorage.setItem(CUSTOM_SONGS_KEY, JSON.stringify(updated));
+
+  if (await ensureFirebase()) {
+    const { doc, setDoc } = fbModules;
+    await setDoc(doc(fbDb, "site_settings", "songs"), { items: updated, updatedAt: new Date().toISOString() }, { merge: true });
+  }
+  return updated;
+}
+
+export async function deleteCustomSong(songId) {
+  const current = await getCustomSongs();
+  const updated = current.filter((s) => s.id !== songId);
+  localStorage.setItem(CUSTOM_SONGS_KEY, JSON.stringify(updated));
+
+  if (await ensureFirebase()) {
+    const { doc, setDoc } = fbModules;
+    await setDoc(doc(fbDb, "site_settings", "songs"), { items: updated, updatedAt: new Date().toISOString() }, { merge: true });
+  }
+  return updated;
 }

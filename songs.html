@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เพลง SGS TH - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <!-- Page Header -->
+    <div class="sgs-page-banner bg-gradient-to-r from-[#4D2A7B] via-purple-900 to-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="space-y-2 max-w-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+          🎵 Scouts Go Solar Thailand • Campfire &amp; Activities
+        </div>
+        <h1 data-i18n="songs.heading" class="text-2xl sm:text-4xl font-bold">เพลง SGS TH</h1>
+        <p data-i18n="songs.sub" class="text-sm sm:text-base text-slate-200 leading-relaxed">
+          รวมเพลงประจำโครงการ Scouts Go Solar ประเทศไทย หลายจังหวะและเวอร์ชัน พร้อมเนื้อร้องภาษาไทย–อังกฤษสำหรับใช้ประกอบกิจกรรมค่ายและรอบกองไฟ
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3 shrink-0">
+        <button id="open-add-song-btn" class="hidden px-5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm transition shadow">
+          + เพิ่มเพลงใหม่ (Admin)
+        </button>
+        <a href="learn.html?module=module-4" data-i18n="songs.toLesson" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shadow">
+          ไปบทที่ 4 (Go Solar) →
+        </a>
+      </div>
+    </div>
+
+    <!-- Audio Player Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+        <div>
+          <h2 id="song-title" class="text-xl sm:text-2xl font-bold text-slate-900">🎵 เพลง Scouts Go Solar</h2>
+          <p id="song-subtitle" class="text-xs sm:text-sm text-slate-500">เพลงประกอบกิจกรรมค่ายและรอบกองไฟ Solar Campfire</p>
+          <p id="song-credit" class="text-xs font-semibold text-[#4D2A7B] mt-1"></p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold bg-purple-100 text-[#4D2A7B] self-start sm:self-auto">TH / EN / International</span>
+      </div>
+
+      <div id="song-player-area"></div>
+    </section>
+
+    <!-- Lyrics Section (TH & EN side by side) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <article class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">TH • เนื้อร้องภาษาไทย</h3>
+            <p id="lyrics-th-credit" class="text-xs font-semibold text-[#4D2A7B] mt-0.5"></p>
+          </div>
+          <button type="button" id="copy-th-lyrics" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition shrink-0">
+            คัดลอกเนื้อร้อง
+          </button>
+        </div>
+        <pre id="lyrics-th" class="text-sm sm:text-base text-slate-700 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+      </article>
+
+      <article class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <h3 class="text-lg font-bold text-slate-900">EN • English Lyrics</h3>
+          <button type="button" id="copy-en-lyrics" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+            Copy Lyrics
+          </button>
+        </div>
+        <pre id="lyrics-en" class="text-sm sm:text-base text-slate-700 whitespace-pre-wrap font-sans leading-relaxed"></pre>
+      </article>
+    </section>
+  </main>
+
+  <!-- Modal: Add Song (Admin) -->
+  <div id="add-song-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
+      <div class="px-6 py-4 bg-[#4D2A7B] text-white flex items-center justify-between">
+        <h3 class="font-bold text-lg">🎵 เพิ่มเพลง / เวอร์ชันใหม่ (Admin)</h3>
+        <button id="close-add-song-modal" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xl">&times;</button>
+      </div>
+      <form id="add-song-form" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อเพลง / แนวเพลง *</label>
+            <input type="text" name="label" required placeholder="เช่น TH • สามช่าค่าย 3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ภาษา</label>
+            <select name="lang" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none bg-white">
+              <option value="th">TH (ไทย)</option>
+              <option value="en">EN (อังกฤษ)</option>
+              <option value="jp">JP (ญี่ปุ่น)</option>
+              <option value="kr">KR (เกาหลี)</option>
+              <option value="zh">ZH (จีน)</option>
+              <option value="id">ID (อินโดนีเซีย)</option>
+              <option value="ms">MS (มาเลเซีย)</option>
+              <option value="fr">FR (ฝรั่งเศส)</option>
+              <option value="es">ES (สเปน)</option>
+              <option value="intl">INTL (ภาษาอื่น ๆ)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ลิงก์ไฟล์ MP3 หรือ Path บนเว็บ *</label>
+          <input type="text" name="url" required placeholder="songs/ชื่อไฟล์.mp3 หรือ https://..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เครดิตผู้แต่ง (ถ้ามี)</label>
+          <input type="text" name="credit" placeholder="คำร้องโดย..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เนื้อร้องเพิ่มเติม (ถ้าเป็นเพลงใหม่)</label>
+          <textarea name="lyrics" rows="4" placeholder="วางเนื้อร้องที่นี่ (ถ้าใช้เนื้อร้องเดิมเว้นว่างได้)..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-purple-400 outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#4D2A7B] hover:bg-purple-900 text-white font-bold text-sm transition shadow-sm">
+          บันทึกเพลงลงหน้าเว็บ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import { onAuthChanged, getCustomSongs, addCustomSong, deleteCustomSong, isAdminUser } from "./js/data-service.js";
+    import { SONG_INFO } from "./js/lessons-data.js";
+    import { renderNavbar, renderFooter, initAuthModal, escapeHtml, sanitizeUrl } from "./js/ui-shared.js";
+    import { onLangChange, t } from "./js/i18n.js";
+
+    initAuthModal();
+    renderFooter();
+
+    let currentUser = null;
+    let customTracks = [];
+    let activeTrackIdx = 0;
+
+    function openAddSongModal() {
+      const m = document.getElementById("add-song-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+    function closeAddSongModal() {
+      const m = document.getElementById("add-song-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+    document.getElementById("open-add-song-btn").addEventListener("click", openAddSongModal);
+    document.getElementById("close-add-song-modal").addEventListener("click", closeAddSongModal);
+
+    function renderSongsPage() {
+      document.getElementById("song-title").textContent = `🎵 ${t(SONG_INFO.title, SONG_INFO.titleEn || SONG_INFO.title)}`;
+      document.getElementById("song-subtitle").textContent = t(SONG_INFO.subtitle, SONG_INFO.subtitleEn || SONG_INFO.subtitle);
+      const creditEl = document.getElementById("song-credit");
+      if (creditEl) creditEl.textContent = t(SONG_INFO.credit || "", SONG_INFO.creditEn || SONG_INFO.credit || "");
+      const thCreditEl = document.getElementById("lyrics-th-credit");
+      if (thCreditEl) thCreditEl.textContent = SONG_INFO.credit || "";
+      document.getElementById("lyrics-th").textContent = SONG_INFO.lyrics || "";
+      document.getElementById("lyrics-en").textContent = SONG_INFO.lyricsEn || "";
+
+      const area = document.getElementById("song-player-area");
+      const tracks = [...(SONG_INFO.tracks || []), ...customTracks];
+      const admin = isAdminUser(currentUser);
+
+      if (!tracks.length) {
+        area.innerHTML = `
+          <div class="p-5 rounded-2xl bg-purple-50/60 border border-dashed border-purple-300 text-sm text-slate-600 space-y-2">
+            <div class="font-bold text-[#4D2A7B]">${t("กำลังเตรียมไฟล์เสียงเพลงเวอร์ชันต่าง ๆ (เร็ว ๆ นี้)", "Song audio tracks are coming soon")}</div>
+            <p class="text-xs sm:text-sm text-slate-500">
+              ${t("เมื่อเพิ่มไฟล์ .mp3 ลงในโฟลเดอร์ assets/audio/ และอัปเดต SONG_INFO.tracks แล้ว จะมีปุ่มเลือกเวอร์ชัน เครื่องเล่นเสียง และปุ่มดาวน์โหลดแสดงที่ส่วนนี้ทันที", "Once .mp3 files are added to assets/audio/ and SONG_INFO.tracks, version tabs, audio player, and download buttons will appear here.")}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeTrackIdx >= tracks.length) activeTrackIdx = 0;
+      const current = tracks[activeTrackIdx];
+
+      const safeUrl = sanitizeUrl(current.url);
+      area.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex flex-wrap gap-2">
+            ${tracks
+              .map(
+                (tr, i) => `
+              <button type="button" data-track-idx="${i}" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition ${
+                  i === activeTrackIdx
+                    ? "bg-[#4D2A7B] text-white shadow-sm"
+                    : "bg-slate-100 hover:bg-purple-100 text-slate-700"
+                }">
+                ${escapeHtml(t(tr.label, tr.labelEn || tr.label))}
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3">
+            <audio id="main-song-audio" controls preload="metadata" class="w-full flex-1" src="${escapeHtml(encodeURI(safeUrl))}"></audio>
+            <div class="flex items-center gap-2 shrink-0">
+              <a href="${escapeHtml(encodeURI(safeUrl))}" download class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold text-center transition">
+                ${t("ดาวน์โหลด MP3 ↓", "Download MP3 ↓")}
+              </a>
+              ${
+                admin && current.isCustom
+                  ? `<button type="button" id="delete-custom-song-btn" class="px-3 py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold transition">${t("ลบ", "Delete")}</button>`
+                  : ""
+              }
+            </div>
+          </div>
+          ${
+            current.isCustom && current.lyrics
+              ? `<div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-1.5">
+                  <div class="text-xs font-bold text-[#4D2A7B]">${escapeHtml(current.label)}${current.credit ? ` • ${escapeHtml(current.credit)}` : ""}</div>
+                  <pre class="text-xs sm:text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">${escapeHtml(current.lyrics)}</pre>
+                </div>`
+              : ""
+          }
+          <div id="main-song-error" class="hidden text-xs text-rose-600 font-medium"></div>
+        </div>
+      `;
+
+      const audioEl = document.getElementById("main-song-audio");
+      const errEl = document.getElementById("main-song-error");
+      if (audioEl && errEl) {
+        audioEl.addEventListener("error", () => {
+          errEl.textContent = `ไม่สามารถโหลดไฟล์เสียงได้ (${current.url}) — ตรวจสอบว่าอัปโหลดโฟลเดอร์ songs/ (ตัวพิมพ์เล็ก) และ js/lessons-data.js ขึ้นเซิร์ฟเวอร์แล้ว`;
+          errEl.classList.remove("hidden");
+        });
+      }
+
+      const delBtn = document.getElementById("delete-custom-song-btn");
+      if (delBtn && current.isCustom) {
+        delBtn.addEventListener("click", async () => {
+          if (!isAdminUser(currentUser)) return;
+          if (!confirm(t("ต้องการลบเพลงนี้ใช่หรือไม่?", "Delete this song?"))) return;
+          customTracks = await deleteCustomSong(current.id);
+          activeTrackIdx = 0;
+          renderSongsPage();
+        });
+      }
+
+      area.querySelectorAll("[data-track-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeTrackIdx = Number(btn.getAttribute("data-track-idx"));
+          renderSongsPage();
+          const audio = document.getElementById("main-song-audio");
+          if (audio) audio.play().catch(() => {});
+        });
+      });
+    }
+
+    function bindCopy(btnId, textGetter, defaultLabel, copiedLabel) {
+      const btn = document.getElementById(btnId);
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(textGetter());
+          btn.textContent = copiedLabel;
+          setTimeout(() => (btn.textContent = defaultLabel), 1800);
+        } catch {
+          // ignore clipboard errors
+        }
+      });
+    }
+
+    bindCopy("copy-th-lyrics", () => SONG_INFO.lyrics || "", "คัดลอกเนื้อร้อง", "คัดลอกแล้ว ✓");
+    bindCopy("copy-en-lyrics", () => SONG_INFO.lyricsEn || "", "Copy Lyrics", "Copied ✓");
+
+    document.getElementById("add-song-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdminUser(currentUser)) return;
+      const fd = new FormData(e.target);
+      customTracks = await addCustomSong({
+        label: fd.get("label"),
+        lang: fd.get("lang"),
+        url: fd.get("url"),
+        credit: fd.get("credit"),
+        lyrics: fd.get("lyrics"),
+      });
+      e.target.reset();
+      closeAddSongModal();
+      activeTrackIdx = (SONG_INFO.tracks || []).length + customTracks.length - 1;
+      renderSongsPage();
+    });
+
+    onAuthChanged((user) => {
+      currentUser = user;
+      renderNavbar("songs", user);
+      const addBtn = document.getElementById("open-add-song-btn");
+      if (isAdminUser(user)) addBtn.classList.remove("hidden");
+      else addBtn.classList.add("hidden");
+      renderSongsPage();
+    });
+
+    onLangChange(() => renderSongsPage());
+    getCustomSongs().then((list) => {
+      customTracks = list;
+      renderSongsPage();
+    });
+    renderSongsPage();
+  </script>
+</body>
+</html>

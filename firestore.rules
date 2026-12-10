@@ -32,13 +32,19 @@ service cloud.firestore {
       allow create: if isSignedIn()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.score is int
-                    && request.resource.data.score >= 12
+                    && request.resource.data.score >= 16
                     && request.resource.data.fullName is string;
       allow update, delete: if false;
     }
 
     // Monthly Journals (Admin-only write)
     match /journals/{journalId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Site Appearance / Theme Settings (Public read, Admin-only write)
+    match /site_settings/{settingId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
@@ -53,6 +59,12 @@ service cloud.firestore {
                     && request.resource.data.uid == request.auth.uid
                     && (isAdmin() || request.resource.data.status == 'pending');
       allow update, delete: if isAdmin();
+
+      match /photo_chunks/{chunkId} {
+        allow read: if true;
+        allow create: if isSignedIn();
+        allow update, delete: if isAdmin();
+      }
     }
   }
 }

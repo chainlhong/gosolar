@@ -54,8 +54,8 @@
   <div id="footer-root"></div>
 
   <script type="module">
-    import { onAuthChanged, markModuleCompleted, submitQuizResult } from "./js/data-service.js";
-    import { COURSE_INFO, MODULES, QUIZ_QUESTIONS } from "./js/lessons-data.js";
+    import { onAuthChanged, markModuleCompleted, submitQuizResult, getUserActivityStatus, claimCertificate } from "./js/data-service.js";
+    import { COURSE_INFO, MODULES, QUIZ_QUESTIONS, SONG_INFO } from "./js/lessons-data.js";
     import { renderNavbar, renderFooter, initAuthModal, openAuthModal, escapeHtml } from "./js/ui-shared.js";
     import { getLang, onLangChange, t, MODULE_EN } from "./js/i18n.js";
 
@@ -303,6 +303,61 @@
             <div id="quick-check-feedback" class="hidden text-xs sm:text-sm p-3 rounded-xl"></div>
           </div>
 
+          ${
+            mod.id === "module-4"
+              ? `<div class="rounded-2xl border border-purple-200 bg-gradient-to-br from-purple-50 to-amber-50/60 p-5 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="font-bold text-slate-900 text-base">🎵 ${escapeHtml(t(SONG_INFO.title, SONG_INFO.titleEn || SONG_INFO.title))}</div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-100 text-[#4D2A7B]">Solar Campfire</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(t(SONG_INFO.subtitle, SONG_INFO.subtitleEn || SONG_INFO.subtitle))}</p>
+                  ${
+                    SONG_INFO.credit
+                      ? `<p class="text-xs font-semibold text-[#4D2A7B]">${escapeHtml(t(SONG_INFO.credit, SONG_INFO.creditEn || SONG_INFO.credit))}</p>`
+                      : ""
+                  }
+                  ${
+                    SONG_INFO.tracks && SONG_INFO.tracks.length
+                      ? `<div class="space-y-2.5 pt-1" id="song-player-wrap">
+                          <div class="flex flex-wrap gap-2">
+                            ${SONG_INFO.tracks
+                              .map(
+                                (tr, i) => `
+                              <button type="button" data-song-idx="${i}" class="px-3 py-1.5 rounded-full text-xs font-bold transition ${
+                                  i === 0
+                                    ? "bg-[#4D2A7B] text-white shadow-sm"
+                                    : "bg-white border border-purple-200 text-slate-700 hover:bg-purple-100"
+                                }">
+                                ${escapeHtml(t(tr.label, tr.labelEn || tr.label))}
+                              </button>
+                            `
+                              )
+                              .join("")}
+                          </div>
+                          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <audio id="sgs-song-audio" controls preload="metadata" src="${escapeHtml(encodeURI(SONG_INFO.tracks[0].url))}" class="w-full flex-1"></audio>
+                            <a id="sgs-song-download" href="${escapeHtml(encodeURI(SONG_INFO.tracks[0].url))}" download class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold text-center shrink-0 transition">
+                              ${t("ดาวน์โหลด MP3 ↓", "Download MP3 ↓")}
+                            </a>
+                          </div>
+                          <div id="sgs-song-error" class="hidden text-xs text-rose-600 font-medium"></div>
+                        </div>`
+                      : `<div class="p-3 rounded-xl bg-white/80 border border-dashed border-purple-300 text-xs text-slate-500">
+                          ${t("กำลังเตรียมทำนองเพลง Scouts Go Solar (เร็ว ๆ นี้) — รองรับหลายเวอร์ชันพร้อมเครื่องเล่นเพลงและเนื้อร้องในหน้านี้", "Scouts Go Solar song audio (multiple versions) is coming soon — lyrics are ready below!")}
+                        </div>`
+                  }
+                  ${
+                    t(SONG_INFO.lyrics, SONG_INFO.lyricsEn || SONG_INFO.lyrics)
+                      ? `<details class="pt-1">
+                          <summary class="text-xs font-semibold text-[#4D2A7B] cursor-pointer">${t("ดูเนื้อร้องเพลง (TH / EN)", "View Lyrics (TH / EN)")}</summary>
+                          <pre class="mt-2 p-3 rounded-xl bg-white border border-purple-100 text-xs sm:text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed">${escapeHtml(t(SONG_INFO.lyrics, SONG_INFO.lyricsEn || SONG_INFO.lyrics))}</pre>
+                        </details>`
+                      : ""
+                  }
+                </div>`
+              : ""
+          }
+
           <!-- Completion Bar -->
           <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
             <button id="mark-complete-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm transition ${
@@ -319,6 +374,34 @@
           </div>
         </div>
       `;
+
+      // Song version switcher (if tracks exist)
+      const songAudio = document.getElementById("sgs-song-audio");
+      const songDl = document.getElementById("sgs-song-download");
+      const songErr = document.getElementById("sgs-song-error");
+      if (songAudio && songErr) {
+        songAudio.addEventListener("error", () => {
+          songErr.textContent = `ไม่สามารถโหลดไฟล์เสียงได้ (${songAudio.getAttribute("src")}) — ตรวจสอบว่าอัปโหลดโฟลเดอร์ songs/ (ตัวพิมพ์เล็ก) ขึ้นเซิร์ฟเวอร์แล้ว`;
+          songErr.classList.remove("hidden");
+        });
+      }
+      document.querySelectorAll("[data-song-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tr = SONG_INFO.tracks?.[Number(btn.getAttribute("data-song-idx"))];
+          if (!tr || !songAudio) return;
+          if (songErr) songErr.classList.add("hidden");
+          songAudio.src = encodeURI(tr.url);
+          songAudio.load();
+          songAudio.play().catch(() => {});
+          if (songDl) songDl.href = encodeURI(tr.url);
+          document.querySelectorAll("[data-song-idx]").forEach((b) => {
+            b.className =
+              b === btn
+                ? "px-3 py-1.5 rounded-full text-xs font-bold transition bg-[#4D2A7B] text-white shadow-sm"
+                : "px-3 py-1.5 rounded-full text-xs font-bold transition bg-white border border-purple-200 text-slate-700 hover:bg-purple-100";
+          });
+        });
+      });
 
       // Quick Check handler
       const qcFeedback = document.getElementById("quick-check-feedback");
@@ -352,7 +435,7 @@
       });
     }
 
-    function renderQuizView(container) {
+    async function renderQuizView(container) {
       if (!currentUser) {
         container.innerHTML = `
           <div class="text-center py-12 space-y-4">
@@ -398,7 +481,7 @@
         container.innerHTML = `
           <div class="text-center py-10 space-y-4">
             <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-3xl">✓</div>
-            <h2 class="text-2xl font-bold text-slate-900">คุณสอบผ่านหลักสูตร Scouts Go Solar แล้ว!</h2>
+            <h2 class="text-2xl font-bold text-slate-900">คุณสอบผ่านและปลดล็อกเกียรติบัตร Scouts Go Solar แล้ว!</h2>
             <p class="text-sm text-slate-600">
               คะแนนสูงสุด: <strong>${currentUser.profile.quizScore}/${currentUser.profile.quizTotal}</strong> คะแนน<br/>
               รหัสเกียรติบัตร: <strong class="text-emerald-700">${escapeHtml(currentUser.profile.certificateId)}</strong>
@@ -413,6 +496,71 @@
             </div>
           </div>
         `;
+        return;
+      }
+
+      if (currentUser.profile?.quizPassed) {
+        const { approved, pending } = await getUserActivityStatus(currentUser.uid);
+        const readyToClaim = approved >= 2;
+        container.innerHTML = `
+          <div class="py-6 space-y-6">
+            <div class="text-center space-y-2">
+              <div class="w-14 h-14 mx-auto rounded-2xl ${readyToClaim ? "bg-emerald-100 text-emerald-600" : "bg-amber-100 text-amber-600"} flex items-center justify-center text-2xl font-bold">
+                ${readyToClaim ? "🎉" : "🔓"}
+              </div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900">
+                ${readyToClaim ? "เงื่อนไขครบแล้ว! พร้อมรับเกียรติบัตร" : "สอบผ่านแล้ว! เหลือภารกิจกิจกรรมเพื่อปลดล็อกเกียรติบัตร"}
+              </h2>
+              <p class="text-sm text-slate-600">
+                คะแนนสอบของคุณ: <strong>${currentUser.profile.quizScore}/${currentUser.profile.quizTotal}</strong> คะแนน (ผ่านเกณฑ์ 80%)
+              </p>
+            </div>
+
+            <div class="max-w-lg mx-auto bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-3 text-sm">
+              <div class="font-bold text-slate-800">เงื่อนไขการรับเกียรติบัตร Scouts Go Solar:</div>
+              <div class="flex items-center gap-2.5 text-emerald-700">
+                <span>✅</span><span>1. เรียนครบทั้ง 4 บทเรียน (4/4 บท)</span>
+              </div>
+              <div class="flex items-center gap-2.5 text-emerald-700">
+                <span>✅</span><span>2. สอบวัดความรู้ผ่านเกณฑ์ 80% ขึ้นไป</span>
+              </div>
+              <div class="flex items-start gap-2.5 ${readyToClaim ? "text-emerald-700" : "text-amber-800 font-semibold"}">
+                <span>${readyToClaim ? "✅" : "⏳"}</span>
+                <div>
+                  <div>3. อัปโหลดกิจกรรมประยุกต์ใช้พลังงานแสงอาทิตย์ที่มีภาพตนเองครบ 2 กิจกรรม และ Admin อนุมัติแล้ว</div>
+                  <div class="text-xs mt-1 text-slate-600">
+                    สถานะปัจจุบัน: <strong>อนุมัติแล้ว ${approved}/2 กิจกรรม</strong>${pending > 0 ? ` (รอ Admin ตรวจสอบ ${pending} กิจกรรม)` : ""}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-3">
+              ${
+                readyToClaim
+                  ? `<button id="claim-cert-btn" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition">
+                      🎉 ปลดล็อกและออกเกียรติบัตรทันที
+                    </button>`
+                  : `<a href="activities.html" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-sm transition">
+                      ไปอัปโหลดภาพกิจกรรม (${approved}/2) →
+                    </a>`
+              }
+            </div>
+          </div>
+        `;
+        const claimBtn = document.getElementById("claim-cert-btn");
+        if (claimBtn) {
+          claimBtn.addEventListener("click", async () => {
+            claimBtn.disabled = true;
+            claimBtn.textContent = "กำลังออกเกียรติบัตร...";
+            const res = await claimCertificate(currentUser.uid);
+            if (res.ok && res.certificateId) {
+              currentUser.profile = res.profile;
+              renderSidebar();
+              renderQuizView(container);
+            }
+          });
+        }
         return;
       }
 
@@ -470,13 +618,27 @@
         const box = document.getElementById("quiz-result-box");
         box.classList.remove("hidden");
 
-        if (passed) {
+        if (passed && res.certificateId) {
           box.className = "p-5 rounded-xl border bg-emerald-50 border-emerald-300 text-emerald-900 space-y-2";
           box.innerHTML = `
             <div class="font-bold text-lg">ยินดีด้วย! คุณสอบผ่าน (${score}/${total} คะแนน)</div>
             <p class="text-sm">ระบบได้ออกเกียรติบัตรรหัส <strong>${escapeHtml(res.certificateId)}</strong> ให้คุณเรียบร้อยแล้ว</p>
             <a href="certificate.html?id=${encodeURIComponent(res.certificateId)}" class="inline-block mt-2 px-5 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">
               เปิดดูเกียรติบัตรทันที →
+            </a>
+          `;
+          box.scrollIntoView({ behavior: "smooth" });
+        } else if (passed) {
+          const remaining = Math.max(0, 2 - (res.approvedActivities || 0));
+          box.className = "p-5 rounded-xl border bg-amber-50 border-amber-300 text-amber-950 space-y-2";
+          box.innerHTML = `
+            <div class="font-bold text-lg">ยินดีด้วย! คุณสอบผ่านแล้ว (${score}/${total} คะแนน)</div>
+            <p class="text-sm">
+              ขั้นตอนสุดท้ายเพื่อปลดล็อกเกียรติบัตร: กรุณาอัปโหลดกิจกรรมประยุกต์ใช้พลังงานแสงอาทิตย์ที่มีภาพตนเองอีก <strong>${remaining} กิจกรรม</strong>
+              (อนุมัติแล้ว ${res.approvedActivities || 0}/2${res.pendingActivities ? ` • รอตรวจ ${res.pendingActivities}` : ""})
+            </p>
+            <a href="activities.html" class="inline-block mt-2 px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold">
+              ไปอัปโหลดภาพกิจกรรม →
             </a>
           `;
           box.scrollIntoView({ behavior: "smooth" });

@@ -34,7 +34,7 @@ export const UI_DICT = {
   "nav.home": { th: "หน้าแรก", en: "Home" },
   "nav.learn": { th: "บทเรียนออนไลน์", en: "Online Lessons" },
   "nav.manuals": { th: "คู่มือ PDF", en: "PDF Manuals" },
-  "nav.journal": { th: "วารสาร", en: "Newsletters" },
+  "nav.journal": { th: "จดหมายข่าว", en: "Newsletters" },
   "nav.activities": { th: "คลังกิจกรรม", en: "Activities" },
   "nav.verify": { th: "ตรวจสอบใบประกาศ", en: "Verify Certificate" },
   "nav.myCert": { th: "ใบประกาศของฉัน", en: "My Certificate" },
@@ -54,6 +54,7 @@ export const UI_DICT = {
   },
   "hero.startBtn": { th: "เข้าสู่บทเรียนออนไลน์", en: "Start Online Lessons" },
   "hero.regBtn": { th: "ลงทะเบียนผู้เรียนใหม่", en: "Register New Learner" },
+  "hero.fbBtn": { th: "เพจ Facebook SgS Thailand ↗", en: "SgS Thailand Facebook ↗" },
   "hero.cardTitle": { th: "โครงสร้างหลักสูตร WOSM", en: "WOSM Curriculum Structure" },
   "hero.cardBadge": { th: "4 บทเรียน + สอบวัดผล", en: "4 Modules + Final Quiz" },
   "hero.m1Desc": { th: "ดวงอาทิตย์ พลังงานหมุนเวียน และนาฬิกาแดด", en: "The Sun, renewable energy & sundials" },
@@ -102,18 +103,26 @@ export const UI_DICT = {
     th: "รวมเอกสารคู่มือหลัก (Handbook & Workbook), เกมการ์ดความรู้ และวิธีประดิษฐ์อุปกรณ์พลังงานแสงอาทิตย์ DIY จาก Solafrica ครบทั้ง 25 ไฟล์ภาษาอังกฤษ",
     en: "All 25 official English Solafrica x WOSM handbooks, workbooks, card games, and DIY solar construction manuals.",
   },
-  "manuals.toJournal": { th: "ไปหน้าวารสาร WOSM →", en: "Go to WOSM Newsletters →" },
+  "manuals.toJournal": { th: "ไปหน้าจดหมายข่าว WOSM →", en: "Go to WOSM Newsletters →" },
   "manuals.source": { th: "ต้นฉบับ Solafrica ↗", en: "Solafrica Source ↗" },
 
   // Journal Page
-  "journal.heading": { th: "วารสาร Scouts Go Solar", en: "Scouts Go Solar Newsletters" },
+  "journal.heading": { th: "จดหมายข่าว Scouts Go Solar", en: "Scouts Go Solar Newsletters" },
   "journal.sub": {
-    th: "รวมวารสารอย่างเป็นทางการขององค์การลูกเสือโลก (WOSM) ตั้งแต่อดีตจนถึงปัจจุบัน สามารถเปิดอ่านฉบับเต็มในเว็บหรือดาวน์โหลดเก็บไว้ได้ทันที",
+    th: "รวมจดหมายข่าวอย่างเป็นทางการขององค์การลูกเสือโลก (WOSM) ตั้งแต่อดีตจนถึงปัจจุบัน สามารถเปิดอ่านฉบับเต็มในเว็บหรือดาวน์โหลดเก็บไว้ได้ทันที",
     en: "Official World Scouting (WOSM) Scouts Go Solar newsletters and reports, ready to read online or download as PDF.",
   },
-  "journal.listTitle": { th: "วารสารทั้งหมด (เรียงจากฉบับล่าสุด)", en: "All Editions (Newest First)" },
+  "journal.listTitle": { th: "จดหมายข่าวทั้งหมด (เรียงจากฉบับล่าสุด)", en: "All Editions (Newest First)" },
   "journal.listSub": { th: "รวบรวมจาก WOSM Learning Zone (learn.scout.org)", en: "Curated from WOSM Learning Zone (learn.scout.org)" },
   "journal.toManuals": { th: "ไปหน้าคลังคู่มือ PDF →", en: "Go to PDF Manuals →" },
+
+  // Songs Page
+  "songs.heading": { th: "เพลง SGS TH", en: "SGS TH Songs" },
+  "songs.sub": {
+    th: "รวมเพลงประจำโครงการ Scouts Go Solar ประเทศไทย หลายจังหวะและเวอร์ชัน พร้อมเนื้อร้องภาษาไทย–อังกฤษสำหรับใช้ประกอบกิจกรรมค่ายและรอบกองไฟ",
+    en: "Official Scouts Go Solar Thailand songs in multiple styles and versions, complete with Thai & English lyrics for Scout camps and campfires.",
+  },
+  "songs.toLesson": { th: "ไปบทที่ 4 (Go Solar) →", en: "Go to Module 4 →" },
 
   // Activities Page
   "act.heading": { th: "คลังกิจกรรมลูกเสือ (อัปโหลดผลงาน)", en: "Scout Activity Showcase" },
@@ -133,13 +142,13 @@ export const UI_DICT = {
   },
   "earth.c1Title": { th: "Earth Tribe 3 เส้นทางหลัก", en: "3 Earth Tribe Challenges" },
   "earth.c1Desc": {
-    th: "ประกอบด้วย Scouts Go Solar (ร่วมกับ Solafrica), Champions for Nature (ร่วมกับ WWF) และ Tide Turners Plastic (ร่วมกับ UNEP) เพื่อบรรลุเป้าหมาย SDGs",
-    en: "Includes Scouts Go Solar (with Solafrica), Champions for Nature (with WWF), and Tide Turners Plastic (with UNEP) supporting the UN SDGs.",
+    th: "ประกอบด้วย Scouts Go Solar (ร่วมกับ Solafrica), Champions for Nature (ร่วมกับ UNICEF) และ Tide Turners Plastic (ร่วมกับ UNEP) เพื่อบรรลุเป้าหมาย SDGs",
+    en: "Includes Scouts Go Solar (with Solafrica), Champions for Nature (with UNICEF), and Tide Turners Plastic (with UNEP) supporting the UN SDGs.",
   },
   "earth.c2Title": { th: "จากสวิตเซอร์แลนด์สู่ประเทศไทย", en: "From KISC to Thailand" },
   "earth.c2Desc": {
-    th: "เริ่มต้นที่ศูนย์ลูกเสือโลก Kandersteg (KISC) สวิตเซอร์แลนด์ ก่อนขยายเป็น Regional Training ทั่วโลก รวมถึงค่ายลูกเสือวชิราวุธ จ.ชลบุรี (พ.ค. 2024)",
-    en: "Started at Kandersteg International Scout Centre (KISC) in Switzerland and expanded into Regional Trainings, including Chon Buri, Thailand (May 2024).",
+    th: "เริ่มต้นที่ศูนย์ลูกเสือโลก Kandersteg (KISC) สวิตเซอร์แลนด์ ก่อนขยายเป็น Regional Training ทั่วโลก รวมถึงค่ายลูกเสือวชิราวุธ จ.ชลบุรี (พ.ค. 2024) ปัจจุบันประเทศไทยมี Scouts Go Solar Ambassador แล้ว 5 คน",
+    en: "Started at Kandersteg International Scout Centre (KISC) in Switzerland and expanded into Regional Trainings, including Chon Buri, Thailand (May 2024). Thailand now has 5 Scouts Go Solar Ambassadors.",
   },
   "earth.c3Title": { th: "เส้นทาง Solar Ambassador", en: "Solar Ambassador Path" },
   "earth.c3Desc": {
