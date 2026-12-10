@@ -169,19 +169,23 @@
     <section class="bg-white border-y border-slate-200 py-14">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
         <div class="lg:col-span-7 space-y-6">
-          <h2 data-i18n="home.certStepsTitle" class="text-2xl font-bold text-slate-900">ขั้นตอนการรับเกียรติบัตรออนไลน์</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <h2 data-i18n="home.certStepsTitle" class="text-2xl font-bold text-slate-900">ขั้นตอนและเงื่อนไขการรับเกียรติบัตร</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="p-4 rounded-xl bg-amber-50 border border-amber-100">
-              <div data-i18n="home.step1Title" class="text-amber-600 font-bold text-lg mb-1">1. ลงทะเบียน</div>
-              <p data-i18n="home.step1Desc" class="text-xs text-slate-600 leading-relaxed">สมัครสมาชิกด้วยชื่อ-นามสกุลจริงและชื่อกองลูกเสือ เพื่อใช้บันทึกผลการเรียน</p>
+              <div data-i18n="home.step1Title" class="text-amber-600 font-bold text-base mb-1">1. ลงทะเบียน</div>
+              <p data-i18n="home.step1Desc" class="text-xs text-slate-600 leading-relaxed">สมัครสมาชิกด้วยคำนำหน้า ชื่อ-นามสกุลจริง (ไทย-อังกฤษ) และชื่อกองลูกเสือ</p>
             </div>
             <div class="p-4 rounded-xl bg-sky-50 border border-sky-100">
-              <div data-i18n="home.step2Title" class="text-sky-600 font-bold text-lg mb-1">2. เรียนและสอบ</div>
-              <p data-i18n="home.step2Desc" class="text-xs text-slate-600 leading-relaxed">ศึกษาบทเรียนครบทั้ง 4 บท และทำแบบทดสอบท้ายบทเรียนให้ผ่านเกณฑ์ 80%</p>
+              <div data-i18n="home.step2Title" class="text-sky-600 font-bold text-base mb-1">2. เรียนครบ 4 บท และสอบ ≥ 80%</div>
+              <p data-i18n="home.step2Desc" class="text-xs text-slate-600 leading-relaxed">ศึกษาบทเรียนครบทั้ง 4 บท และทำแบบทดสอบ 50 ข้อ (100 คะแนน) ให้ผ่านเกณฑ์ 80 คะแนนขึ้นไป</p>
+            </div>
+            <div class="p-4 rounded-xl bg-purple-50 border border-purple-100">
+              <div data-i18n="home.step3ActTitle" class="text-purple-700 font-bold text-base mb-1">3. ส่งกิจกรรม 2 ผลงาน</div>
+              <p data-i18n="home.step3ActDesc" class="text-xs text-slate-600 leading-relaxed">อัปโหลดกิจกรรมพลังงานแสงอาทิตย์ที่มีภาพตนเองร่วมปฏิบัติอย่างน้อย 2 กิจกรรม และผ่านการอนุมัติจาก Admin</p>
             </div>
             <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
-              <div data-i18n="home.step3Title" class="text-emerald-600 font-bold text-lg mb-1">3. รับใบประกาศ</div>
-              <p data-i18n="home.step3Desc" class="text-xs text-slate-600 leading-relaxed">ระบบออกเกียรติบัตรพร้อมรหัสอ้างอิงและ QR Code สำหรับตรวจสอบได้ทันที</p>
+              <div data-i18n="home.step3Title" class="text-emerald-600 font-bold text-base mb-1">4. รับเกียรติบัตร</div>
+              <p data-i18n="home.step3Desc" class="text-xs text-slate-600 leading-relaxed">ปลดล็อกเกียรติบัตรทันที พร้อมรหัสอ้างอิงและ QR Code สำหรับตรวจสอบความถูกต้อง</p>
             </div>
           </div>
         </div>
@@ -189,14 +193,14 @@
         <div class="lg:col-span-5">
           <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl">
             <h3 data-i18n="home.verifyTitle" class="font-bold text-lg mb-1">ตรวจสอบเกียรติบัตร</h3>
-            <p data-i18n="home.verifyDesc" class="text-xs text-slate-300 mb-4">กรอกรหัสเกียรติบัตร (เช่น SGS-2026-XXXXXX) เพื่อตรวจสอบความถูกต้อง</p>
+            <p data-i18n="home.verifyDesc" class="text-xs text-slate-300 mb-4">กรอกรหัสเกียรติบัตร, 6 ตัวท้าย หรืออีเมลผู้เรียน</p>
             <form id="quick-verify-form" class="flex gap-2">
               <input
                 type="text"
                 id="quick-verify-input"
-                placeholder="รหัสใบประกาศ..."
+                placeholder="รหัสใบประกาศ หรือ อีเมล..."
                 required
-                class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-amber-400 outline-none uppercase"
+                class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm placeholder-slate-400 focus:ring-2 focus:ring-amber-400 outline-none"
               />
               <button type="submit" data-i18n="home.verifyBtn" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition shrink-0">
                 ตรวจสอบ

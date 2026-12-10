@@ -92,8 +92,12 @@
       </div>
       <form id="activity-form" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อกิจกรรมที่ปฏิบัติ *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อกิจกรรมที่ปฏิบัติ (ภาษาไทย) *</label>
           <input type="text" name="title" required placeholder="เช่น ทำเตาอบพลังงานแสงอาทิตย์และอบข้าวโพด" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อกิจกรรม (ภาษาอังกฤษ - ถ้ามี)</label>
+          <input type="text" name="titleEn" placeholder="e.g. Solar Oven Workshop (Optional)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -112,8 +116,12 @@
           </div>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด / ผลลัพธ์กิจกรรม *</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด / ผลลัพธ์กิจกรรม (ภาษาไทย) *</label>
           <textarea name="description" rows="3" required placeholder="เล่าประสบการณ์ อุณหภูมิที่วัดได้ หรือจำนวนผู้เข้าร่วม..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดกิจกรรม (ภาษาอังกฤษ - ถ้ามี)</label>
+          <textarea name="descriptionEn" rows="2" placeholder="Optional English description..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none"></textarea>
         </div>
         <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
           <strong>เงื่อนไขปลดล็อกเกียรติบัตร:</strong> ต้องอัปโหลดกิจกรรมประยุกต์ใช้พลังงานแสงอาทิตย์อย่างน้อย <strong>2 กิจกรรม</strong> โดยมีภาพตนเองร่วมปฏิบัติกิจกรรมอยู่ในภาพ และรอ Admin ตรวจสอบอนุมัติ (ระบบจะบีบอัดรูปอัตโนมัติ)
@@ -176,7 +184,36 @@
       isAdminUser,
     } from "./js/data-service.js";
     import { renderNavbar, renderFooter, initAuthModal, openAuthModal, escapeHtml, sanitizeUrl } from "./js/ui-shared.js";
-    import { onLangChange, t } from "./js/i18n.js";
+    import { onLangChange, t, getLang } from "./js/i18n.js";
+
+    const autoEnCache = (() => {
+      try {
+        return JSON.parse(localStorage.getItem("sgs_auto_en_cache") || "{}");
+      } catch {
+        return {};
+      }
+    })();
+
+    async function autoTranslateThToEn(text) {
+      const clean = (text || "").trim();
+      if (!clean || !/[\u0E00-\u0E7F]/.test(clean)) return clean;
+      if (autoEnCache[clean]) return autoEnCache[clean];
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=th&tl=en&dt=t&q=${encodeURIComponent(clean)}`;
+        const res = await fetch(url);
+        if (!res.ok) return clean;
+        const data = await res.json();
+        const translated = Array.isArray(data?.[0]) ? data[0].map((part) => part?.[0] || "").join("").trim() : "";
+        if (translated) {
+          autoEnCache[clean] = translated;
+          try {
+            localStorage.setItem("sgs_auto_en_cache", JSON.stringify(autoEnCache));
+          } catch {}
+          return translated;
+        }
+      } catch {}
+      return clean;
+    }
 
     initAuthModal();
     renderFooter();
@@ -243,6 +280,13 @@
       "module-3": "บทที่ 3: Uses of Solar Energy",
       "module-4": "บทที่ 4: Go Solar",
       general: "ภาพรวม / กิจกรรมค่าย",
+    };
+    const MODULE_LABELS_EN = {
+      "module-1": "Module 1: Sun is Life",
+      "module-2": "Module 2: Impact of the Sun",
+      "module-3": "Module 3: Uses of Solar Energy",
+      "module-4": "Module 4: Go Solar",
+      general: "General / Camp",
     };
 
     function openModal(id) {
@@ -435,6 +479,9 @@
         .map(
           (a) => {
             const isPending = a.status === "pending";
+            const isOwner = Boolean(currentUser?.uid && a.uid && currentUser.uid === a.uid);
+            const canOwnerManage = isOwner && isPending;
+            const canManage = admin || canOwnerManage;
             const rawImgs = Array.isArray(a.images) && a.images.length ? a.images : a.imageUrl ? [a.imageUrl] : [];
             const validImgs = rawImgs.map((u) => sanitizeUrl(u, true)).filter(Boolean);
             const coverUrl = validImgs[0] || "";
@@ -445,8 +492,8 @@
               ? `<div class="bg-slate-100 relative">
                   <div class="h-44 overflow-hidden flex items-center justify-center relative group cursor-zoom-in" data-open-lightbox="${escapeHtml(a.id)}">
                     <img id="act-main-img-${escapeHtml(a.id)}" src="${escapeHtml(coverUrl)}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-                    <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/65 text-white text-[10px] font-medium opacity-0 group-hover:opacity-100 transition">🔍 คลิกขยายรูป</span>
-                    ${validImgs.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">📷 ${validImgs.length} รูป</span>` : ""}
+                    <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-slate-900/65 text-white text-[10px] font-medium opacity-0 group-hover:opacity-100 transition">${t("🔍 คลิกขยายรูป", "🔍 Click to zoom")}</span>
+                    ${validImgs.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-slate-900/75 text-white text-[11px] font-semibold">📷 ${validImgs.length} ${t("รูป", "photos")}</span>` : ""}
                     ${isPending ? `<span class="absolute top-2 right-2 px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 text-[11px] font-bold shadow">${t("รออนุมัติ", "Pending Approval")}</span>` : ""}
                   </div>
                   ${
@@ -475,29 +522,29 @@
           <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${escapeHtml(t(a.moduleLabel || MODULE_LABELS[a.moduleId] || "", a.moduleLabelEn || a.moduleLabel || ""))}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${escapeHtml(t(a.moduleLabel || MODULE_LABELS[a.moduleId] || "", a.moduleLabelEn || MODULE_LABELS_EN[a.moduleId] || a.moduleLabel || ""))}</span>
                 <span class="text-[11px] text-slate-400">${escapeHtml(a.activityDate || "")}</span>
               </div>
-              <h3 class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(t(a.title, a.titleEn || a.title))}</h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(t(a.description, a.descriptionEn || a.description))}</p>
+              <h3 id="act-title-${escapeHtml(a.id)}" class="font-bold text-slate-900 text-base leading-snug">${escapeHtml(t(a.title, a.titleEn || autoEnCache[a.title] || a.title))}</h3>
+              <p id="act-desc-${escapeHtml(a.id)}" class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(t(a.description, a.descriptionEn || autoEnCache[a.description] || a.description))}</p>
             </div>
             <div class="pt-3 border-t border-slate-100 space-y-2">
               <div class="text-xs text-slate-500">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || a.authorName))}</span>
+                  <span class="font-semibold text-slate-700">${escapeHtml(t(a.authorName, a.authorNameEn || (isOwner ? currentUser?.profile?.fullNameEn : "") || a.authorName))}</span>
                   ${
                     a.isAmbassador
                       ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-[#4D2A7B] border border-purple-200">🏅 Scouts Go Solar Ambassador Thailand #4</span>`
                       : ""
                   }
                 </div>
-                <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || a.province))}</div>
+                <div>${escapeHtml(t(a.scoutUnit, a.scoutUnitEn || (isOwner ? currentUser?.profile?.scoutUnitEn : "") || a.scoutUnit))} • ${escapeHtml(t(a.province, a.provinceEn || (isOwner ? currentUser?.profile?.provinceEn : "") || a.province))}</div>
               </div>
               ${
-                admin
+                canManage
                   ? `<div class="flex items-center gap-2 pt-1">
                       ${
-                        isPending
+                        admin && isPending
                           ? `<button data-approve-id="${escapeHtml(a.id)}" class="flex-1 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">${t("อนุมัติ", "Approve")}</button>`
                           : ""
                       }
@@ -544,15 +591,19 @@
 
       grid.querySelectorAll("[data-edit-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          if (!isAdminUser(currentUser)) return;
           const post = allActivities.find((x) => x.id === btn.getAttribute("data-edit-id"));
           if (!post) return;
+          const isAdmin = isAdminUser(currentUser);
+          const isPendingOwner = Boolean(currentUser?.uid && post.uid === currentUser.uid && post.status === "pending");
+          if (!isAdmin && !isPendingOwner) return;
           editingPostId = post.id;
           const form = document.getElementById("activity-form");
           form.elements.title.value = post.title || "";
+          form.elements.titleEn.value = post.titleEn || "";
           form.elements.moduleId.value = post.moduleId || "module-3";
           form.elements.activityDate.value = post.activityDate || new Date().toISOString().slice(0, 10);
           form.elements.description.value = post.description || "";
+          form.elements.descriptionEn.value = post.descriptionEn || "";
           form.elements.imageUrlInput.value = "";
           const existingImgs = Array.isArray(post.images) && post.images.length ? post.images : post.imageUrl ? [post.imageUrl] : [];
           uploadedImages = [...existingImgs];
@@ -560,8 +611,12 @@
           document.getElementById("activity-modal-title").textContent = "แก้ไขบันทึกกิจกรรม";
           document.getElementById("activity-submit-btn").textContent = "บันทึกการแก้ไข";
           const ambWrap = document.getElementById("ambassador-toggle-wrap");
-          ambWrap.classList.remove("hidden");
-          form.elements.isAmbassador.checked = post.isAmbassador !== false;
+          if (isAdmin) {
+            ambWrap.classList.remove("hidden");
+            form.elements.isAmbassador.checked = post.isAmbassador !== false;
+          } else {
+            ambWrap.classList.add("hidden");
+          }
           openModal("activity-modal");
         });
       });
@@ -574,12 +629,31 @@
       });
       grid.querySelectorAll("[data-delete-id]").forEach((btn) => {
         btn.addEventListener("click", async () => {
+          const post = allActivities.find((x) => x.id === btn.getAttribute("data-delete-id"));
+          const isAdmin = isAdminUser(currentUser);
+          const isPendingOwner = Boolean(currentUser?.uid && post?.uid === currentUser.uid && post?.status === "pending");
+          if (!isAdmin && !isPendingOwner) return;
           if (confirm(t("ต้องการลบกิจกรรมนี้หรือไม่?", "Delete this activity?"))) {
             await deleteActivityPost(btn.getAttribute("data-delete-id"));
             await loadActivities();
           }
         });
       });
+
+      if (getLang() === "en") {
+        items.forEach(async (a) => {
+          if (!a.titleEn && a.title) {
+            const trTitle = await autoTranslateThToEn(a.title);
+            const titleEl = document.getElementById(`act-title-${a.id}`);
+            if (titleEl && getLang() === "en") titleEl.textContent = trTitle;
+          }
+          if (!a.descriptionEn && a.description) {
+            const trDesc = await autoTranslateThToEn(a.description);
+            const descEl = document.getElementById(`act-desc-${a.id}`);
+            if (descEl && getLang() === "en") descEl.textContent = trDesc;
+          }
+        });
+      }
     }
 
     async function loadActivities() {
@@ -616,8 +690,11 @@
           await updateActivityPost(editingPostId, {
             moduleId,
             moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+            moduleLabelEn: MODULE_LABELS_EN[moduleId] || moduleId,
             title: fd.get("title"),
+            titleEn: fd.get("titleEn"),
             description: fd.get("description"),
+            descriptionEn: fd.get("descriptionEn"),
             activityDate: fd.get("activityDate"),
             images: finalImages,
             imageUrl: finalImages[0] || "",
@@ -627,12 +704,18 @@
           await createActivityPost({
             uid: currentUser.uid,
             authorName: currentUser.profile?.fullName || currentUser.email,
+            authorNameEn: currentUser.profile?.fullNameEn || "",
             scoutUnit: currentUser.profile?.scoutUnit,
+            scoutUnitEn: currentUser.profile?.scoutUnitEn || "",
             province: currentUser.profile?.province,
+            provinceEn: currentUser.profile?.provinceEn || "",
             moduleId,
             moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+            moduleLabelEn: MODULE_LABELS_EN[moduleId] || moduleId,
             title: fd.get("title"),
+            titleEn: fd.get("titleEn"),
             description: fd.get("description"),
+            descriptionEn: fd.get("descriptionEn"),
             activityDate: fd.get("activityDate"),
             images: finalImages,
             imageUrl: finalImages[0] || "",

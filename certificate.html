@@ -15,12 +15,20 @@
     @media print {
       @page {
         size: A4 landscape;
-        margin: 8mm;
+        margin: 6mm;
       }
       body {
         background: #ffffff !important;
       }
-      .no-print {
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+      }
+      .no-print,
+      #sgs-admin-theme-fab,
+      #sgs-announcement-bar,
+      #sgs-theme-modal {
         display: none !important;
       }
       #certificate-sheet {
@@ -28,6 +36,19 @@
         margin: 0 !important;
         width: 100% !important;
         max-width: none !important;
+        height: 192mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      #certificate-sheet > div {
+        margin: 10px !important;
+        padding: 24px 36px !important;
+        flex: 1 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
       }
     }
   </style>
@@ -39,7 +60,7 @@
     <!-- Controls -->
     <div id="cert-controls" class="no-print hidden mb-6 flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
       <div class="text-sm text-slate-600">
-        รหัสเกียรติบัตร: <strong id="ctrl-cert-id" class="text-slate-900"></strong>
+        <span id="ctrl-cert-label">รหัสเกียรติบัตร:</span> <strong id="ctrl-cert-id" class="text-slate-900"></strong>
       </div>
       <div class="flex flex-wrap gap-2">
         <button id="copy-verify-btn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition">
@@ -58,33 +79,37 @@
 
     <!-- Certificate Sheet (A4 Landscape Aspect) -->
     <div id="certificate-sheet" class="hidden bg-white rounded-2xl shadow-2xl overflow-hidden border-8 border-[#4D2A7B] relative">
+      <!-- Sun Rays Corner Motif (Extracted from Official SGS Certificate) -->
+      <img src="assets/cert-sun-corner.png" alt="" aria-hidden="true" class="absolute -top-2 -left-1 w-40 sm:w-52 opacity-30 pointer-events-none select-none z-0" />
       <!-- Decorative Inner Border -->
-      <div class="m-3 sm:m-4 border-2 border-amber-400 rounded-xl p-6 sm:p-10 relative bg-gradient-to-b from-amber-50/40 via-white to-emerald-50/30">
+      <div class="m-3 sm:m-4 border-2 border-amber-400 rounded-xl p-6 sm:p-10 relative overflow-hidden bg-gradient-to-b from-amber-50/40 via-white/90 to-emerald-50/30 z-10">
+        <!-- Earth Tribe Watermark Motif -->
+        <img src="assets/cert-earth-tribe-bg.png" alt="" aria-hidden="true" class="absolute right-6 sm:right-14 top-1/2 -translate-y-1/2 w-72 sm:w-96 opacity-[0.13] pointer-events-none select-none z-0" />
         <!-- Top Header -->
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-amber-200/80 pb-6">
+        <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-amber-200/80 pb-6">
           <div class="flex items-center gap-4">
             <img src="assets/sgs-badge.png" alt="Scouts Go Solar Badge" class="w-20 h-20 sm:w-24 sm:h-24 object-contain drop-shadow" />
             <div class="text-center sm:text-left">
-              <div class="text-xs font-bold uppercase tracking-widest text-[#4D2A7B]">World Organization of the Scout Movement (WOSM)</div>
-              <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 mt-0.5">เกียรติบัตรออนไลน์</h1>
-              <div class="text-sm font-semibold text-amber-600">Scouts Go Solar • Earth Tribe Initiative</div>
+              <div class="text-xs font-bold uppercase tracking-widest text-[#4D2A7B]">Scouts Go Solar Thailand • Online</div>
+              <h1 id="cert-title" class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 tracking-wide">CERTIFICATE OF COMPLETION</h1>
+              <div class="text-sm sm:text-base font-semibold text-amber-600">Scouts Go Solar • Earth Tribe Initiative</div>
             </div>
           </div>
           <div class="text-center sm:text-right">
             <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold">
               VERIFIED CERTIFICATE
             </span>
-            <div class="text-xs text-slate-500 mt-1.5">เลขที่เกียรติบัตร</div>
-            <div id="cert-id-display" class="text-sm font-bold text-[#4D2A7B] tracking-wider"></div>
+            <div id="cert-id-label" class="text-xs text-slate-500 mt-1.5">เลขที่เกียรติบัตร</div>
+            <div id="cert-id-display" class="text-sm sm:text-base font-bold text-[#4D2A7B] tracking-wider"></div>
           </div>
         </div>
 
         <!-- Body -->
-        <div class="py-8 sm:py-10 text-center space-y-4">
-          <p class="text-base sm:text-lg text-slate-600">ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า</p>
-          <div id="cert-fullname" class="text-3xl sm:text-4xl font-bold text-[#4D2A7B] font-heading"></div>
-          <div id="cert-unit" class="text-sm sm:text-base text-slate-600 font-medium"></div>
-          <p class="text-sm sm:text-base text-slate-700 max-w-2xl mx-auto leading-relaxed pt-2">
+        <div class="relative z-10 py-8 sm:py-10 text-center space-y-5">
+          <p id="cert-present-line" class="text-lg sm:text-xl text-slate-600">ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า</p>
+          <div id="cert-fullname" class="text-3xl sm:text-4xl font-bold text-[#4D2A7B] font-heading tracking-wide"></div>
+          <div id="cert-unit" class="text-base sm:text-xl text-slate-600 font-medium"></div>
+          <p id="cert-desc-line" class="text-lg sm:text-2xl text-slate-700 max-w-4xl mx-auto leading-relaxed pt-2">
             ได้ผ่านการเรียนรู้บทเรียนออนไลน์และทดสอบวัดความรู้หลักสูตร
             <strong class="text-slate-900">Scouts Go Solar</strong>
             (อ้างอิงคู่มือ WOSM Scouts Go Solar Handbook: Sun is Life, Impact of the Sun, Uses of Solar Energy และ Go Solar)
@@ -93,21 +118,29 @@
         </div>
 
         <!-- Footer -->
-        <div class="pt-6 border-t border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div class="text-center sm:text-left space-y-1.5">
+        <div class="relative z-10 pt-5 border-t border-amber-200/80 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="text-center sm:text-left space-y-1">
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3 pb-1">
               <img src="assets/earth-tribe.png" alt="Earth Tribe" class="h-7 object-contain" />
               <img src="assets/scouts-for-sdgs.png" alt="Scouts for SDGs" class="h-5 object-contain" />
             </div>
-            <div class="text-xs text-slate-500">ออกให้ ณ วันที่</div>
+            <div id="cert-date-label" class="text-xs text-slate-500">ออกให้ ณ วันที่</div>
             <div id="cert-date" class="text-sm font-bold text-slate-800"></div>
-            <div class="text-xs font-semibold text-emerald-700">SDG 7: Affordable and Clean Energy • SDG 13: Climate Action</div>
+            <div class="text-[11px] font-semibold text-emerald-700">SDG 7: Clean Energy • SDG 13: Climate Action</div>
           </div>
 
-          <div class="flex items-center gap-4">
+          <!-- Signature -->
+          <div class="text-center space-y-0.5 px-4">
+            <img src="assets/signature.png" alt="Signature" class="h-14 sm:h-16 mx-auto object-contain mb-1 pointer-events-none" />
+            <div class="w-56 mx-auto border-b border-slate-400"></div>
+            <div class="text-xs font-bold text-slate-800 pt-1.5">Acting LT. Phichainarong Suwanmayura RTN.</div>
+            <div class="text-[11px] font-semibold text-[#4D2A7B]">Scouts Go Solar Ambassador Thailand #4</div>
+          </div>
+
+          <div class="flex items-center gap-3">
             <div class="text-right hidden sm:block">
-              <div class="text-xs font-semibold text-slate-700">สแกนเพื่อตรวจสอบความถูกต้อง</div>
-              <div class="text-[11px] text-slate-500">Verify online at verify.html</div>
+              <div id="cert-scan-label" class="text-xs font-semibold text-slate-700">สแกนเพื่อตรวจสอบ</div>
+              <div class="text-[11px] text-slate-500">Verify at verify.html</div>
             </div>
             <div id="cert-qrcode" class="p-2 bg-white rounded-xl border border-slate-200 shadow-sm"></div>
           </div>
@@ -119,33 +152,57 @@
   <div id="footer-root" class="no-print"></div>
 
   <script type="module">
-    import { onAuthChanged, getCertificateById } from "./js/data-service.js";
-    import { renderNavbar, renderFooter, initAuthModal, formatThaiDate } from "./js/ui-shared.js";
-    import { onLangChange, t } from "./js/i18n.js";
+    import { onAuthChanged, getCertificateById, isAdminUser } from "./js/data-service.js";
+    import { renderNavbar, renderFooter, initAuthModal, formatThaiDate, translateScoutLevel } from "./js/ui-shared.js";
+    import { onLangChange, t, getLang } from "./js/i18n.js";
 
     initAuthModal();
     renderFooter();
 
     const params = new URLSearchParams(window.location.search);
     let requestedId = params.get("id");
+    const isPreview = params.get("preview") === "1";
+    let currentUser = null;
 
     async function loadCertificate(certId) {
       const statusEl = document.getElementById("cert-status");
       const sheetEl = document.getElementById("certificate-sheet");
       const ctrlEl = document.getElementById("cert-controls");
 
-      if (!certId) {
+      let cert = null;
+      if (isPreview) {
+        cert = {
+          certificateId: "SGS-2026-SAMPLE",
+          fullName: currentUser?.profile?.fullName || "ตัวอย่าง ชื่อ-นามสกุลผู้เรียน",
+          fullNameEn: currentUser?.profile?.fullNameEn || "Sample Learner Name",
+          scoutLevel: currentUser?.profile?.scoutLevel || "ลูกเสือสามัญรุ่นใหญ่",
+          scoutUnit: currentUser?.profile?.scoutUnit || "กองลูกเสือตัวอย่าง Scouts Go Solar",
+          scoutUnitEn: currentUser?.profile?.scoutUnitEn || "Sample Scouts Go Solar Unit",
+          province: currentUser?.profile?.province || "ประเทศไทย",
+          provinceEn: currentUser?.profile?.provinceEn || "Thailand",
+          score: 100,
+          total: 100,
+          issuedAt: new Date().toISOString(),
+        };
+      } else if (!certId) {
         statusEl.innerHTML = `
           <div class="space-y-3">
             <div class="text-lg font-bold text-slate-900">ไม่พบรหัสเกียรติบัตร</div>
             <p class="text-sm text-slate-600">กรุณาเข้าสู่ระบบและทำแบบทดสอบให้ผ่านเกณฑ์ หรือระบุรหัสเกียรติบัตร</p>
-            <a href="learn.html" class="inline-block px-5 py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold">ไปหน้าบทเรียน</a>
+            <div class="flex flex-wrap justify-center gap-3">
+              <a href="learn.html" class="inline-block px-5 py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold">ไปหน้าบทเรียน</a>
+              ${
+                isAdminUser(currentUser)
+                  ? `<a href="certificate.html?preview=1" class="inline-block px-5 py-2.5 rounded-xl bg-[#4D2A7B] text-white text-sm font-bold">ดูตัวอย่างเกียรติบัตร (Admin)</a>`
+                  : ""
+              }
+            </div>
           </div>
         `;
         return;
+      } else {
+        cert = await getCertificateById(certId);
       }
-
-      const cert = await getCertificateById(certId);
       if (!cert) {
         statusEl.innerHTML = `
           <div class="space-y-3">
@@ -161,12 +218,38 @@
       sheetEl.classList.remove("hidden");
       ctrlEl.classList.remove("hidden");
 
+      document.getElementById("ctrl-cert-label").textContent = t("รหัสเกียรติบัตร:", "Certificate ID:");
       document.getElementById("ctrl-cert-id").textContent = cert.certificateId;
+      document.getElementById("cert-title").textContent = "CERTIFICATE OF COMPLETION";
+      document.getElementById("cert-id-label").textContent = t("เลขที่เกียรติบัตร", "Certificate No.");
       document.getElementById("cert-id-display").textContent = cert.certificateId;
-      document.getElementById("cert-fullname").textContent = cert.fullName;
-      document.getElementById("cert-unit").textContent = `${cert.scoutLevel || ""} • ${cert.scoutUnit || ""} (${cert.province || ""})`;
-      document.getElementById("cert-score").textContent = `${cert.score}/${cert.total} คะแนน`;
+      document.getElementById("cert-present-line").textContent = t(
+        "ขอมอบเกียรติบัตรฉบับนี้ให้ไว้เพื่อแสดงว่า",
+        "This certificate is proudly presented to"
+      );
+      const lang = getLang();
+      const isOwner = Boolean(currentUser?.uid && cert.uid && currentUser.uid === cert.uid);
+      const displayThName = (isOwner && currentUser?.profile?.fullName) || cert.fullName;
+      const displayEnName = cert.fullNameEn || (isOwner ? currentUser?.profile?.fullNameEn : "") || displayThName;
+      document.getElementById("cert-fullname").textContent = lang === "en" ? displayEnName : displayThName;
+
+      const rawLevel = (isOwner && currentUser?.profile?.scoutLevel) || cert.scoutLevel || "";
+      const displayLevel = translateScoutLevel(rawLevel, lang);
+      const rawUnitTh = (isOwner && currentUser?.profile?.scoutUnit) || cert.scoutUnit || "";
+      const rawUnitEn = cert.scoutUnitEn || (isOwner ? currentUser?.profile?.scoutUnitEn : "") || "";
+      const displayUnit = lang === "en" ? rawUnitEn || rawUnitTh : rawUnitTh;
+      const rawProvTh = (isOwner && currentUser?.profile?.province) || cert.province || "";
+      const rawProvEn = cert.provinceEn || (isOwner ? currentUser?.profile?.provinceEn : "") || "";
+      const displayProv = lang === "en" ? rawProvEn || rawProvTh : rawProvTh;
+      document.getElementById("cert-unit").textContent = `${displayLevel} • ${displayUnit} (${displayProv})`;
+      const scoreText = `${cert.score}/${cert.total} ${t("คะแนน", "points")}`;
+      document.getElementById("cert-desc-line").innerHTML = t(
+        `ได้ผ่านการเรียนรู้บทเรียนออนไลน์ ทดสอบวัดความรู้ และปฏิบัติกิจกรรมพลังงานแสงอาทิตย์หลักสูตร <strong class="text-slate-900">Scouts Go Solar</strong> (อ้างอิงคู่มือ WOSM Scouts Go Solar Handbook) ด้วยคะแนน <strong class="text-emerald-700">${scoreText}</strong>`,
+        `has successfully completed the online lessons, final assessment, and hands-on solar energy activities of the <strong class="text-slate-900">Scouts Go Solar</strong> program (based on the WOSM Scouts Go Solar Handbook) with a score of <strong class="text-emerald-700">${scoreText}</strong>.`
+      );
+      document.getElementById("cert-date-label").textContent = t("ออกให้ ณ วันที่", "Issued on");
       document.getElementById("cert-date").textContent = formatThaiDate(cert.issuedAt);
+      document.getElementById("cert-scan-label").textContent = t("สแกนเพื่อตรวจสอบ", "Scan to verify");
 
       const verifyUrl = new URL(`verify.html?id=${encodeURIComponent(cert.certificateId)}`, window.location.href).href;
       const qrEl = document.getElementById("cert-qrcode");
@@ -199,10 +282,11 @@
     }
 
     onLangChange(() => {
-      if (requestedId) loadCertificate(requestedId);
+      if (requestedId || isPreview) loadCertificate(requestedId);
     });
 
     onAuthChanged((user) => {
+      currentUser = user;
       renderNavbar("certificate", user);
       const idToLoad = requestedId || user?.profile?.certificateId;
       loadCertificate(idToLoad);

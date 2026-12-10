@@ -87,22 +87,40 @@ function notifyDemoListeners(userObj) {
 export async function registerUser({
   email,
   password,
+  titleTh,
+  fullNameTh,
+  fullNameEn,
   fullName,
   scoutUnit,
+  scoutUnitEn,
   province,
+  provinceEn,
   scoutLevel,
+  phone,
+  lineId,
 }) {
   const cleanEmail = email.trim().toLowerCase();
+  const cleanTitleTh = (titleTh || "").trim();
+  const cleanNameTh = (fullNameTh || fullName || "").trim();
+  const cleanNameEn = (fullNameEn || "").trim();
+  const combinedFullName = [cleanTitleTh, cleanNameTh].filter(Boolean).join(" ").trim();
   const profileData = {
     email: cleanEmail,
-    fullName: fullName.trim(),
+    titleTh: cleanTitleTh,
+    fullNameTh: cleanNameTh,
+    fullNameEn: cleanNameEn,
+    fullName: combinedFullName,
     scoutUnit: (scoutUnit || "").trim() || "ไม่ระบุกองลูกเสือ",
+    scoutUnitEn: (scoutUnitEn || "").trim(),
     province: (province || "").trim() || "ประเทศไทย",
+    provinceEn: (provinceEn || "").trim(),
     scoutLevel: scoutLevel || "ลูกเสือ/เนตรนารี",
+    phone: (phone || "").trim(),
+    lineId: (lineId || "").trim(),
     completedModules: [],
     quizPassed: false,
     quizScore: 0,
-    quizTotal: 15,
+    quizTotal: 100,
     certificateId: null,
     createdAt: new Date().toISOString(),
   };
@@ -237,6 +255,43 @@ export async function getUserProfile(uid) {
   return users[uid] || null;
 }
 
+export async function updateUserProfile(uid, { titleTh, fullNameTh, fullNameEn, fullName, scoutLevel, scoutUnit, scoutUnitEn, province, provinceEn, phone, lineId }) {
+  const cleanTitleTh = (titleTh || "").trim();
+  const cleanNameTh = (fullNameTh || fullName || "").trim();
+  const cleanNameEn = (fullNameEn || "").trim();
+  const combinedFullName = [cleanTitleTh, cleanNameTh].filter(Boolean).join(" ").trim();
+  const patch = {
+    titleTh: cleanTitleTh,
+    fullNameTh: cleanNameTh,
+    fullNameEn: cleanNameEn,
+    fullName: combinedFullName,
+    scoutLevel: (scoutLevel || "").trim(),
+    scoutUnit: (scoutUnit || "").trim(),
+    scoutUnitEn: (scoutUnitEn || "").trim(),
+    province: (province || "").trim(),
+    provinceEn: (provinceEn || "").trim(),
+    phone: (phone || "").trim(),
+    lineId: (lineId || "").trim(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (await ensureFirebase()) {
+    const { doc, updateDoc, getDoc } = fbModules;
+    const ref = doc(fbDb, "users", uid);
+    await updateDoc(ref, patch);
+    const snap = await getDoc(ref);
+    return snap.data();
+  }
+
+  const users = getDemoUsers();
+  const user = users[uid];
+  if (!user) throw new Error("ไม่พบข้อมูลผู้ใช้");
+  users[uid] = { ...user, ...patch };
+  saveDemoUsers(users);
+  notifyDemoListeners({ uid: user.uid, email: user.email, profile: users[uid] });
+  return users[uid];
+}
+
 export async function markModuleCompleted(uid, moduleId) {
   if (await ensureFirebase()) {
     const { doc, getDoc, updateDoc, arrayUnion } = fbModules;
@@ -293,9 +348,15 @@ async function issueCertificateRecord(uid, profile, score, total) {
   const certRecord = {
     certificateId: certId,
     uid,
+    email: (profile.email || "").trim().toLowerCase(),
+    titleTh: profile.titleTh || "",
+    fullNameTh: profile.fullNameTh || profile.fullName,
+    fullNameEn: profile.fullNameEn || "",
     fullName: profile.fullName,
     scoutUnit: profile.scoutUnit,
+    scoutUnitEn: profile.scoutUnitEn || "",
     province: profile.province,
+    provinceEn: profile.provinceEn || "",
     scoutLevel: profile.scoutLevel,
     courseTitle: "Scouts Go Solar (Earth Tribe - WOSM)",
     score,
@@ -333,7 +394,7 @@ export async function claimCertificate(uid) {
     };
   }
 
-  const certId = await issueCertificateRecord(uid, profile, profile.quizScore || 16, profile.quizTotal || 20);
+  const certId = await issueCertificateRecord(uid, profile, profile.quizScore || 80, profile.quizTotal || 100);
 
   if (await ensureFirebase()) {
     const { doc, updateDoc, getDoc } = fbModules;
@@ -405,18 +466,87 @@ export async function submitQuizResult(uid, { score, total, passed }) {
   };
 }
 
-export async function getCertificateById(certId) {
-  const cleanId = (certId || "").trim().toUpperCase();
-  if (!cleanId) return null;
+function getCertIdCandidates(rawInput) {
+  let clean = (rawInput || "").trim();
+  if (!clean) return [];
+  if (clean.includes("id=")) {
+    try {
+      const u = new URL(clean, "https://sgs.sgcthailand.com");
+      clean = u.searchParams.get("id") || clean;
+    } catch {}
+  }
+  clean = clean.replace(/\s+/g, "").toUpperCase();
+  if (/^SGS\d{4}[A-Z0-9]{6}$/.test(clean)) {
+    return [`SGS-${clean.slice(3, 7)}-${clean.slice(7)}`];
+  }
+  if (/^[A-Z0-9]{6}$/.test(clean)) {
+    const yr = new Date().getFullYear();
+    return [`SGS-${yr}-${clean}`, `SGS-${yr - 1}-${clean}`];
+  }
+  return [clean];
+}
+
+export async function getCertificateById(certIdOrEmail) {
+  const raw = (certIdOrEmail || "").trim();
+  if (!raw) return null;
+
+  // Allow lookup by exact Email address
+  if (raw.includes("@") && !raw.includes("://")) {
+    const cleanEmail = raw.toLowerCase();
+    if (await ensureFirebase()) {
+      const { collection, query, where, getDocs, doc, getDoc, updateDoc } = fbModules;
+      const q = query(collection(fbDb, "certificates"), where("email", "==", cleanEmail));
+      const snap = await getDocs(q);
+      if (!snap.empty) return snap.docs[0].data();
+      if (fbAuth?.currentUser?.email?.toLowerCase() === cleanEmail) {
+        const uSnap = await getDoc(doc(fbDb, "users", fbAuth.currentUser.uid));
+        const cid = uSnap.exists() ? uSnap.data().certificateId : null;
+        if (cid) {
+          const cRef = doc(fbDb, "certificates", cid);
+          const cSnap = await getDoc(cRef);
+          if (cSnap.exists()) {
+            const cData = cSnap.data();
+            if (!cData.email) {
+              updateDoc(cRef, { email: cleanEmail }).catch(() => {});
+            }
+            return { ...cData, email: cleanEmail };
+          }
+        }
+      }
+      return null;
+    }
+    const certs = Object.values(getDemoCerts());
+    const found = certs.find((c) => (c.email || "").toLowerCase() === cleanEmail);
+    if (found) return found;
+    const users = Object.values(getDemoUsers());
+    const u = users.find((x) => (x.email || "").toLowerCase() === cleanEmail && x.certificateId);
+    return u ? getDemoCerts()[u.certificateId] || null : null;
+  }
+
+  const candidates = getCertIdCandidates(raw);
+  if (!candidates.length) return null;
 
   if (await ensureFirebase()) {
-    const { doc, getDoc } = fbModules;
-    const snap = await getDoc(doc(fbDb, "certificates", cleanId));
-    return snap.exists() ? snap.data() : null;
+    const { doc, getDoc, updateDoc } = fbModules;
+    for (const candidate of candidates) {
+      const ref = doc(fbDb, "certificates", candidate);
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const data = snap.data();
+        if (!data.email && fbAuth?.currentUser?.uid === data.uid && fbAuth.currentUser.email) {
+          updateDoc(ref, { email: fbAuth.currentUser.email.toLowerCase() }).catch(() => {});
+        }
+        return data;
+      }
+    }
+    return null;
   }
 
   const certs = getDemoCerts();
-  return certs[cleanId] || null;
+  for (const candidate of candidates) {
+    if (certs[candidate]) return certs[candidate];
+  }
+  return null;
 }
 
 // ---------- Newsletters (WOSM / Solafrica Official Newsletters) ----------
@@ -1007,12 +1137,18 @@ export async function getActivityPosts() {
 export async function createActivityPost({
   uid,
   authorName,
+  authorNameEn,
   scoutUnit,
+  scoutUnitEn,
   province,
+  provinceEn,
   moduleId,
   moduleLabel,
+  moduleLabelEn,
   title,
+  titleEn,
   description,
+  descriptionEn,
   activityDate,
   imageUrl,
   images,
@@ -1023,12 +1159,18 @@ export async function createActivityPost({
   const record = {
     uid,
     authorName: authorName || "ลูกเสือ",
+    authorNameEn: (authorNameEn || "").trim(),
     scoutUnit: scoutUnit || "ไม่ระบุกองลูกเสือ",
+    scoutUnitEn: (scoutUnitEn || "").trim(),
     province: province || "ประเทศไทย",
+    provinceEn: (provinceEn || "").trim(),
     moduleId,
     moduleLabel,
+    moduleLabelEn: (moduleLabelEn || "").trim(),
     title: title.trim(),
+    titleEn: (titleEn || "").trim(),
     description: description.trim(),
+    descriptionEn: (descriptionEn || "").trim(),
     activityDate: activityDate || new Date().toISOString().slice(0, 10),
     imageUrl: cleanImages[0] || "",
     images: inlineImages,
@@ -1054,15 +1196,18 @@ export async function createActivityPost({
 
 export async function updateActivityPost(
   postId,
-  { moduleId, moduleLabel, title, description, activityDate, images, imageUrl, isAmbassador }
+  { moduleId, moduleLabel, moduleLabelEn, title, titleEn, description, descriptionEn, activityDate, images, imageUrl, isAmbassador }
 ) {
   const cleanImages = Array.isArray(images) && images.length ? images.slice(0, 30) : imageUrl ? [imageUrl] : [];
   const { inlineImages, overflowChunks } = splitImagesForFirestore(cleanImages);
   const patch = {
     moduleId,
     moduleLabel,
+    moduleLabelEn: (moduleLabelEn || "").trim(),
     title: title.trim(),
+    titleEn: (titleEn || "").trim(),
     description: description.trim(),
+    descriptionEn: (descriptionEn || "").trim(),
     activityDate: activityDate || new Date().toISOString().slice(0, 10),
     imageUrl: cleanImages[0] || "",
     images: inlineImages,

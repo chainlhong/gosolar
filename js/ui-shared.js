@@ -4,6 +4,7 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  updateUserProfile,
   SITE_THEMES,
   getCachedSiteSettings,
   getSiteSettings,
@@ -102,6 +103,10 @@ function injectThemeStyles() {
     html[data-sgs-anim="on"] main .rounded-2xl:not(.no-hover-lift):hover {
       transform: translateY(-3px);
     }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
     html[data-sgs-anim="on"] a,
     html[data-sgs-anim="on"] button {
       transition: transform 0.18s ease, background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
@@ -133,7 +138,7 @@ function renderAnnouncementBar() {
     bar = document.createElement("div");
     bar.id = "sgs-announcement-bar";
     bar.className =
-      "bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 text-xs sm:text-sm font-semibold py-2 px-4 text-center shadow-sm relative z-50";
+      "no-print bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 text-xs sm:text-sm font-semibold py-2 px-4 text-center shadow-sm relative z-50";
     document.body.prepend(bar);
   }
   bar.textContent = `☀️ ${activeSiteSettings.announcement}`;
@@ -203,6 +208,24 @@ export function formatThaiDate(isoString) {
   });
 }
 
+function getAvatarInitials(profile, email) {
+  let raw = (profile?.fullNameEn || profile?.fullNameTh || profile?.fullName || email || "SG").trim();
+  // Strip common Thai/English titles, ranks, and prefixes so initials come from actual first & last name
+  raw = raw
+    .replace(/^(?:acting\s+lt\.?|acting\s+sub-?lt\.?|acting|sub-?lt\.?|lt\.?|capt\.?|col\.?|gen\.?|mr\.?|mrs\.?|ms\.?|miss|dr\.?|prof\.?)\s+/gi, "")
+    .replace(/^(?:ว่าที่ร้อยตรี|ว่าที่เรือเอก|ว่าที่เรือโท|ว่าที่เรือตรี|ร้อยเอก|ร้อยโท|ร้อยตรี|เรือเอก|เรือโท|เรือตรี|เด็กชาย|เด็กหญิง|ด\.ช\.|ด\.ญ\.|นางสาว|น\.ส\.|นาย|นาง|ดร\.)\s*/g, "")
+    .trim();
+  const words = raw.split(/\s+/).filter((w) => !/^(?:rtn\.?|jr\.?|sr\.?)$/i.test(w));
+  const pickChar = (w) => {
+    const clean = w.replace(/^[\u0E40-\u0E44]/, "");
+    return (clean.charAt(0) || w.charAt(0) || "").toUpperCase();
+  };
+  if (words.length >= 2) {
+    return `${pickChar(words[0])}${pickChar(words[words.length - 1])}`;
+  }
+  return (words[0] || raw).slice(0, 2).toUpperCase();
+}
+
 export function renderNavbar(activePage, currentUser) {
   const navEl = document.getElementById("navbar-root");
   if (!navEl) return;
@@ -220,7 +243,7 @@ export function renderNavbar(activePage, currentUser) {
 
   const lang = getLang();
   const langToggleBtn = `
-    <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+    <div class="notranslate inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
       <button type="button" data-set-lang="th" class="px-2 py-1 rounded-md transition ${
         lang === "th" ? "bg-white text-amber-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
       }">TH</button>
@@ -243,26 +266,24 @@ export function renderNavbar(activePage, currentUser) {
               </a>`
             : ""
         }
-        <div class="text-right hidden sm:block">
-          <div class="text-xs font-semibold text-slate-800 leading-tight">${escapeHtml(
-            currentUser.profile?.fullName || currentUser.email
-          )}</div>
-          <div class="text-[11px] text-slate-500">${escapeHtml(
-            currentUser.profile?.scoutUnit || t("ลูกเสือ", "Scout")
-          )}</div>
-        </div>
-        <button id="nav-logout-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
+        <button type="button" id="nav-profile-edit-btn" title="${escapeHtml(
+          `${currentUser.profile?.fullName || currentUser.email} • ${currentUser.profile?.scoutUnit || ""} (${t("คลิกเพื่อแก้ไขโปรไฟล์", "Click to edit profile")})`
+        )}" class="relative inline-flex items-center justify-center w-9 h-9 rounded-full bg-gradient-to-br from-[#4D2A7B] to-purple-700 text-white text-xs font-bold ring-2 ring-amber-400/80 hover:ring-amber-500 hover:scale-105 transition shadow-sm shrink-0">
+          <span>${escapeHtml(getAvatarInitials(currentUser.profile, currentUser.email))}</span>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-900 text-[8px] flex items-center justify-center border border-white shadow-xs" aria-hidden="true">✎</span>
+        </button>
+        <button id="nav-logout-btn" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
           ${t("ออกจากระบบ", "Logout")}
         </button>
       </div>
     `
     : `
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         ${langToggleBtn}
-        <button data-open-auth="login" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
+        <button data-open-auth="login" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-sm font-semibold text-slate-700 hover:bg-slate-100 transition whitespace-nowrap">
           ${t("เข้าสู่ระบบ", "Login")}
         </button>
-        <button data-open-auth="register" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500 text-white hover:bg-amber-600 transition shadow-sm whitespace-nowrap">
+        <button data-open-auth="register" class="px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-sm font-semibold bg-amber-500 text-white hover:bg-amber-600 transition shadow-sm whitespace-nowrap">
           ${t("ลงทะเบียน", "Register")}
         </button>
       </div>
@@ -270,13 +291,13 @@ export function renderNavbar(activePage, currentUser) {
 
   navEl.innerHTML = `
     <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 shrink-0">
-          <a href="index.html" class="flex items-center gap-2 group">
-            <img src="assets/sgs-badge.png" alt="Scouts Go Solar" class="w-9 h-9 object-contain group-hover:scale-105 transition shrink-0" />
-            <div class="whitespace-nowrap">
-              <div class="text-sm sm:text-base font-bold text-slate-900 leading-none">Scouts Go Solar</div>
-              <div class="text-[11px] text-slate-500 leading-tight">Earth Tribe • WOSM</div>
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <a href="index.html" class="flex items-center gap-1.5 sm:gap-2 group min-w-0">
+            <img src="assets/sgs-badge.png" alt="Scouts Go Solar" class="w-8 h-8 sm:w-9 sm:h-9 object-contain group-hover:scale-105 transition shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs sm:text-base font-bold text-slate-900 leading-none truncate">Scouts Go Solar</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-500 leading-tight truncate">Earth Tribe • WOSM</div>
             </div>
           </a>
           ${demoBadge}
@@ -301,7 +322,7 @@ export function renderNavbar(activePage, currentUser) {
         ${userArea}
       </div>
       <!-- Mobile Nav -->
-      <div class="md:hidden border-t border-slate-100 px-3 py-2 flex items-center justify-around bg-slate-50/70 text-[11px]">
+      <div class="md:hidden border-t border-slate-100 px-2 py-1.5 flex flex-wrap items-center justify-center gap-1 bg-slate-50/80 text-xs">
         <a href="index.html" class="${linkClass("home")}">${t("หน้าแรก", "Home")}</a>
         <a href="learn.html" class="${linkClass("learn")}">${t("บทเรียน", "Lessons")}</a>
         <a href="manuals.html" class="${linkClass("manuals")}">${t("คู่มือ", "Manuals")}</a>
@@ -321,7 +342,25 @@ export function renderNavbar(activePage, currentUser) {
 
   navEl.querySelectorAll("[data-set-lang]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      setLang(btn.getAttribute("data-set-lang"));
+      const targetLang = btn.getAttribute("data-set-lang");
+      setLang(targetLang);
+      const hadGtCookie = /(?:^|;\s*)googtrans=/.test(document.cookie);
+      const gtActive =
+        hadGtCookie ||
+        document.documentElement.classList.contains("translated-ltr") ||
+        document.documentElement.classList.contains("translated-rtl");
+      // Clear googtrans cookie on all possible domain levels (e.g. .sgs.sgcthailand.com and .sgcthailand.com)
+      document.cookie = "googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      const hostParts = window.location.hostname.split(".").filter(Boolean);
+      for (let i = 0; i < hostParts.length - 1; i++) {
+        const d = hostParts.slice(i).join(".");
+        document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${d};`;
+        document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${d};`;
+      }
+      if (gtActive) {
+        window.location.reload();
+        return;
+      }
       renderNavbar(activePage, currentUser);
       renderFooter();
     });
@@ -332,6 +371,13 @@ export function renderNavbar(activePage, currentUser) {
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
       await logoutUser();
+    });
+  }
+
+  const profileEditBtn = document.getElementById("nav-profile-edit-btn");
+  if (profileEditBtn && currentUser) {
+    profileEditBtn.addEventListener("click", () => {
+      openProfileModal(activePage, currentUser);
     });
   }
 
@@ -347,6 +393,10 @@ export function renderNavbar(activePage, currentUser) {
 export function renderFooter() {
   const footerEl = document.getElementById("footer-root");
   if (!footerEl) return;
+  const existingGt = document.getElementById("google_translate_element");
+  if (existingGt && existingGt.parentElement) {
+    existingGt.parentElement.removeChild(existingGt);
+  }
   footerEl.innerHTML = `
     <footer class="bg-slate-900 text-slate-300 mt-10 border-t border-slate-800">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
@@ -390,6 +440,9 @@ export function renderFooter() {
               <span>SgSTHAI ↗</span>
             </a>
           </div>
+          <div id="sgs-gt-slot" class="notranslate pt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+            <span>🌐 Translate:</span>
+          </div>
         </div>
       </div>
       <div class="border-t border-slate-800 py-3 px-4 text-center text-[11px] text-slate-400">
@@ -397,14 +450,226 @@ export function renderFooter() {
       </div>
     </footer>
   `;
+  ensureGoogleTranslateWidget(existingGt);
+}
+
+function ensureGoogleTranslateWidget(preservedGt = null) {
+  if (!document.getElementById("sgs-gt-styles")) {
+    const style = document.createElement("style");
+    style.id = "sgs-gt-styles";
+    style.textContent = `
+      .goog-te-banner-frame.skiptranslate,
+      .VIpgJd-ZVi9od-ORHb-OEVmcd { display: none !important; }
+      body { top: 0px !important; }
+      #google_translate_element .goog-te-gadget { font-size: 0 !important; color: transparent !important; }
+      #google_translate_element .goog-te-gadget .goog-te-combo {
+        font-size: 11px !important;
+        color: #e2e8f0 !important;
+        background: #1e293b !important;
+        border: 1px solid #334155 !important;
+        border-radius: 8px !important;
+        padding: 4px 8px !important;
+        margin: 0 !important;
+        outline: none !important;
+      }
+      #google_translate_element .goog-logo-link,
+      #google_translate_element .goog-te-gadget span { display: none !important; }
+    `;
+    document.head.appendChild(style);
+  }
+
+  let gtContainer = preservedGt || document.getElementById("google_translate_element");
+  if (!gtContainer) {
+    gtContainer = document.createElement("div");
+    gtContainer.id = "google_translate_element";
+    gtContainer.className = "notranslate inline-block";
+  }
+  const slot = document.getElementById("sgs-gt-slot");
+  if (slot && gtContainer.parentElement !== slot) {
+    slot.appendChild(gtContainer);
+  }
+
+  const normalizeComboLabel = () => {
+    const combo = gtContainer.querySelector(".goog-te-combo");
+    if (combo && combo.options?.[0] && !combo.options[0].value) {
+      combo.options[0].text = "Select Language...";
+    }
+  };
+
+  const initFn = () => {
+    if (!gtContainer.children.length && window.google?.translate?.TranslateElement) {
+      new window.google.translate.TranslateElement(
+        { pageLanguage: "th", autoDisplay: false },
+        "google_translate_element"
+      );
+      setTimeout(normalizeComboLabel, 300);
+      setTimeout(normalizeComboLabel, 1000);
+    } else {
+      normalizeComboLabel();
+    }
+  };
+  window.sgsGoogleTranslateInit = initFn;
+  if (window.google?.translate?.TranslateElement) {
+    initFn();
+  } else if (!document.getElementById("sgs-gt-script")) {
+    const script = document.createElement("script");
+    script.id = "sgs-gt-script";
+    script.src = "https://translate.google.com/translate_a/element.js?cb=sgsGoogleTranslateInit&hl=en";
+    script.async = true;
+    document.body.appendChild(script);
+  }
+}
+
+const THAI_NAME_PREFIXES = ["เด็กชาย", "เด็กหญิง", "นาย", "นางสาว", "นาง", "ว่าที่ร้อยตรี"];
+
+const SCOUT_LEVEL_EN_MAP = {
+  "ลูกเสือสำรอง": "Cub Scout",
+  "ลูกเสือสามัญ": "Scout",
+  "ลูกเสือสามัญรุ่นใหญ่": "Senior Scout",
+  "ลูกเสือวิสามัญ": "Rover Scout",
+  "ผู้บังคับบัญชาลูกเสือ": "Scout Leader",
+  "บุคคลทั่วไป": "General Public",
+  "ลูกเสือ/เนตรนารี": "Scout",
+};
+
+export function translateScoutLevel(level, lang = "th") {
+  if (!level) return "";
+  return lang === "en" ? SCOUT_LEVEL_EN_MAP[level] || level : level;
+}
+
+function renderOrgFieldsHtml() {
+  return `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("ประเภทลูกเสือ", "Scout Section")}</label>
+        <select name="scoutLevel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-400 outline-none">
+          <option value="ลูกเสือสำรอง">ลูกเสือสำรอง</option>
+          <option value="ลูกเสือสามัญ" selected>ลูกเสือสามัญ</option>
+          <option value="ลูกเสือสามัญรุ่นใหญ่">ลูกเสือสามัญรุ่นใหญ่</option>
+          <option value="ลูกเสือวิสามัญ">ลูกเสือวิสามัญ</option>
+          <option value="ผู้บังคับบัญชาลูกเสือ">ผู้บังคับบัญชาลูกเสือ</option>
+          <option value="บุคคลทั่วไป">บุคคลทั่วไป</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด (ไทย)", "Province (TH)")}</label>
+        <input type="text" name="province" placeholder="เช่น ปทุมธานี" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1">${t("กองลูกเสือ / โรงเรียน / หน่วยงาน (ไทย)", "Scout Unit / School (TH)")}</label>
+      <input type="text" name="scoutUnit" placeholder="เช่น กองลูกเสือโรงเรียน..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("โรงเรียน/หน่วยงาน (อังกฤษ - ถ้ามี)", "School / Unit (EN - Optional)")}</label>
+        <input type="text" name="scoutUnitEn" placeholder="e.g. Suankularb School" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด (อังกฤษ - ถ้ามี)", "Province (EN - Optional)")}</label>
+        <input type="text" name="provinceEn" placeholder="e.g. Pathum Thani" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("เบอร์โทรติดต่อ (ไม่บังคับ)", "Phone (Optional)")}</label>
+        <input type="tel" name="phone" placeholder="08x-xxx-xxxx" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("LINE ID (ไม่บังคับ)", "LINE ID (Optional)")}</label>
+        <input type="text" name="lineId" placeholder="@lineid" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+    </div>
+  `;
+}
+
+function renderNameFieldsHtml() {
+  const options = THAI_NAME_PREFIXES.map((p) => `<option value="${p}">${p}</option>`).join("");
+  return `
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("คำนำหน้า (ไทย) *", "Title (TH) *")}</label>
+        <select name="titleTh" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-400 outline-none">
+          ${options}
+          <option value="__other__">${t("อื่น ๆ (ระบุ)", "Other")}</option>
+        </select>
+        <input type="text" name="customTitleTh" placeholder="${t("ระบุคำนำหน้า", "Custom title")}" class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("ชื่อ - นามสกุล (ภาษาไทย) *", "Full Name (Thai) *")}</label>
+        <input type="text" name="fullNameTh" required placeholder="เช่น รักโลก แสงอาทิตย์" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      </div>
+    </div>
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 mb-1">${t("ชื่อ - นามสกุล (ภาษาอังกฤษสำหรับเกียรติบัตร EN) *", "Full Name (English for EN Certificate) *")}</label>
+      <input type="text" name="fullNameEn" required placeholder="e.g. Mr. Raklok Saengarthit" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+    </div>
+  `;
+}
+
+function wirePrefixSelector(formEl) {
+  const selectEl = formEl?.elements?.titleTh;
+  const customEl = formEl?.elements?.customTitleTh;
+  if (!selectEl || !customEl) return;
+  const sync = () => {
+    const isOther = selectEl.value === "__other__";
+    customEl.classList.toggle("hidden", !isOther);
+    customEl.required = isOther;
+  };
+  selectEl.addEventListener("change", sync);
+  sync();
+}
+
+function extractNameFields(fd) {
+  const selectedTitle = (fd.get("titleTh") || "").toString().trim();
+  const customTitle = (fd.get("customTitleTh") || "").toString().trim();
+  const titleTh = selectedTitle === "__other__" ? customTitle : selectedTitle;
+  const fullNameTh = (fd.get("fullNameTh") || "").toString().trim();
+  const fullNameEn = (fd.get("fullNameEn") || "").toString().trim();
+  return { titleTh, fullNameTh, fullNameEn };
+}
+
+function populateNameFields(formEl, profile) {
+  const selectEl = formEl.elements.titleTh;
+  const customEl = formEl.elements.customTitleTh;
+  const nameThEl = formEl.elements.fullNameTh;
+  const nameEnEl = formEl.elements.fullNameEn;
+
+  let titleTh = (profile.titleTh || "").trim();
+  let fullNameTh = (profile.fullNameTh || "").trim();
+
+  if (!fullNameTh && profile.fullName) {
+    const raw = profile.fullName.trim();
+    const matched = THAI_NAME_PREFIXES.find((p) => raw.startsWith(p + " ") || raw.startsWith(p));
+    if (matched) {
+      titleTh = matched;
+      fullNameTh = raw.slice(matched.length).trim();
+    } else {
+      fullNameTh = raw;
+    }
+  }
+
+  if (titleTh && THAI_NAME_PREFIXES.includes(titleTh)) {
+    selectEl.value = titleTh;
+    customEl.value = "";
+  } else if (titleTh) {
+    selectEl.value = "__other__";
+    customEl.value = titleTh;
+  } else {
+    selectEl.value = THAI_NAME_PREFIXES[0];
+    customEl.value = "";
+  }
+  selectEl.dispatchEvent(new Event("change"));
+  nameThEl.value = fullNameTh;
+  nameEnEl.value = profile.fullNameEn || "";
 }
 
 export function initAuthModal() {
   if (document.getElementById("auth-modal")) return;
 
   const modalHtml = `
-    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-      <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200">
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 my-8">
         <div class="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
           <div>
             <h2 id="auth-modal-title" class="font-bold text-lg">เข้าสู่ระบบ</h2>
@@ -438,31 +703,8 @@ export function initAuthModal() {
 
           <!-- Register Form -->
           <form id="register-form" class="space-y-3.5 hidden">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล (สำหรับพิมพ์ลงใบประกาศ) *</label>
-              <input type="text" name="fullName" required placeholder="เช่น ด.ช. รักโลก แสงอาทิตย์" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทลูกเสือ</label>
-                <select name="scoutLevel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none bg-white">
-                  <option value="ลูกเสือสำรอง">ลูกเสือสำรอง</option>
-                  <option value="ลูกเสือสามัญ" selected>ลูกเสือสามัญ</option>
-                  <option value="ลูกเสือสามัญรุ่นใหญ่">ลูกเสือสามัญรุ่นใหญ่</option>
-                  <option value="ลูกเสือวิสามัญ">ลูกเสือวิสามัญ</option>
-                  <option value="ผู้บังคับบัญชาลูกเสือ">ผู้บังคับบัญชาลูกเสือ</option>
-                  <option value="บุคคลทั่วไป">บุคคลทั่วไป</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">จังหวัด</label>
-                <input type="text" name="province" placeholder="เช่น กรุงเทพมหานคร" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">กองลูกเสือ / โรงเรียน / หน่วยงาน</label>
-              <input type="text" name="scoutUnit" placeholder="เช่น กองลูกเสือโรงเรียน..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
-            </div>
+            ${renderNameFieldsHtml()}
+            ${renderOrgFieldsHtml()}
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล *</label>
               <input type="email" name="email" required placeholder="scout@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
@@ -489,6 +731,7 @@ export function initAuthModal() {
   const loginForm = document.getElementById("login-form");
   const registerForm = document.getElementById("register-form");
   const errorBox = document.getElementById("auth-error");
+  wirePrefixSelector(registerForm);
 
   const showError = (msg) => {
     errorBox.textContent = msg;
@@ -526,13 +769,20 @@ export function initAuthModal() {
     clearError();
     const fd = new FormData(registerForm);
     try {
+      const { titleTh, fullNameTh, fullNameEn } = extractNameFields(fd);
       await registerUser({
         email: fd.get("email"),
         password: fd.get("password"),
-        fullName: fd.get("fullName"),
+        titleTh,
+        fullNameTh,
+        fullNameEn,
         scoutLevel: fd.get("scoutLevel"),
         province: fd.get("province"),
+        provinceEn: fd.get("provinceEn"),
         scoutUnit: fd.get("scoutUnit"),
+        scoutUnitEn: fd.get("scoutUnitEn"),
+        phone: fd.get("phone"),
+        lineId: fd.get("lineId"),
       });
       closeAuthModal();
     } catch (err) {
@@ -615,7 +865,7 @@ function renderAdminThemeFab(currentUser) {
   fab.id = "sgs-admin-theme-fab";
   fab.type = "button";
   fab.className =
-    "fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xl border border-amber-400/50 backdrop-blur transition";
+    "no-print fixed bottom-5 right-5 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xl border border-amber-400/50 backdrop-blur transition";
   fab.innerHTML = `<span>🎨</span><span>${t("ธีม & ลูกเล่น (Admin)", "Theme & Effects")}</span>`;
   fab.addEventListener("click", openThemeModal);
   document.body.appendChild(fab);
@@ -678,14 +928,20 @@ function initThemeModal() {
 
         <div id="sgs-theme-status" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5"></div>
 
-        <div class="flex items-center justify-end gap-2 pt-1">
-          <button type="button" id="sgs-theme-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">ปิด</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition">บันทึกใช้ทั้งเว็บ</button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <a href="certificate.html?preview=1" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#4D2A7B] text-xs font-bold transition">
+            🎓 ดูตัวอย่างเกียรติบัตร
+          </a>
+          <div class="flex items-center gap-2">
+            <button type="button" id="sgs-theme-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">ปิด</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition">บันทึกใช้ทั้งเว็บ</button>
+          </div>
         </div>
       </form>
     </div>
   `;
   document.body.appendChild(wrapper);
+  wirePrefixSelector(document.getElementById("sgs-profile-form"));
 
   const close = () => {
     wrapper.classList.add("hidden");
@@ -738,6 +994,107 @@ export function openThemeModal() {
   form.elements.announcementActive.checked = Boolean(activeSiteSettings.announcementActive);
   form.elements.announcement.value = activeSiteSettings.announcement || "";
   document.getElementById("sgs-theme-status").classList.add("hidden");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+}
+
+// ---------- User Profile Edit Modal ----------
+let profileModalContext = { activePage: "home", currentUser: null };
+
+function initProfileModal() {
+  if (document.getElementById("sgs-profile-modal")) return;
+  const wrapper = document.createElement("div");
+  wrapper.id = "sgs-profile-modal";
+  wrapper.className =
+    "no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto";
+  wrapper.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 my-8">
+      <div class="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-lg">${t("แก้ไขข้อมูลส่วนตัว", "Edit Profile")}</h3>
+          <p class="text-xs text-amber-50">${t("ใช้แสดงบนหน้าเว็บและเกียรติบัตรออนไลน์", "Used for display and online certificates")}</p>
+        </div>
+        <button id="sgs-profile-close" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xl">&times;</button>
+      </div>
+      <form id="sgs-profile-form" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">${t("อีเมล (ไม่สามารถแก้ไขได้)", "Email (Read-only)")}</label>
+          <input type="email" name="email" readonly class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-sm outline-none" />
+        </div>
+        ${renderNameFieldsHtml()}
+        ${renderOrgFieldsHtml()}
+        <div id="sgs-profile-status" class="hidden text-xs font-semibold p-2.5 rounded-lg border"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="sgs-profile-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">${t("ปิด", "Close")}</button>
+          <button type="submit" id="sgs-profile-save" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition">${t("บันทึกข้อมูล", "Save Changes")}</button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(wrapper);
+  wirePrefixSelector(document.getElementById("sgs-profile-form"));
+
+  const close = () => {
+    wrapper.classList.add("hidden");
+    wrapper.classList.remove("flex");
+  };
+  document.getElementById("sgs-profile-close").addEventListener("click", close);
+  document.getElementById("sgs-profile-cancel").addEventListener("click", close);
+
+  document.getElementById("sgs-profile-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { activePage, currentUser } = profileModalContext;
+    if (!currentUser) return;
+    const statusEl = document.getElementById("sgs-profile-status");
+    const saveBtn = document.getElementById("sgs-profile-save");
+    const fd = new FormData(e.target);
+
+    saveBtn.disabled = true;
+    try {
+      const { titleTh, fullNameTh, fullNameEn } = extractNameFields(fd);
+      const updated = await updateUserProfile(currentUser.uid, {
+        titleTh,
+        fullNameTh,
+        fullNameEn,
+        scoutLevel: fd.get("scoutLevel"),
+        scoutUnit: fd.get("scoutUnit"),
+        scoutUnitEn: fd.get("scoutUnitEn"),
+        province: fd.get("province"),
+        provinceEn: fd.get("provinceEn"),
+        phone: fd.get("phone"),
+        lineId: fd.get("lineId"),
+      });
+      currentUser.profile = { ...(currentUser.profile || {}), ...updated };
+      renderNavbar(activePage, currentUser);
+      statusEl.textContent = t("บันทึกข้อมูลส่วนตัวเรียบร้อยแล้ว!", "Profile updated successfully!");
+      statusEl.className = "text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5";
+      statusEl.classList.remove("hidden");
+    } catch (err) {
+      statusEl.textContent = t("บันทึกไม่สำเร็จ: ", "Save failed: ") + err.message;
+      statusEl.className = "text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5";
+      statusEl.classList.remove("hidden");
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+}
+
+export function openProfileModal(activePage, currentUser) {
+  initProfileModal();
+  profileModalContext = { activePage, currentUser };
+  const modal = document.getElementById("sgs-profile-modal");
+  const form = document.getElementById("sgs-profile-form");
+  const p = currentUser?.profile || {};
+  form.elements.email.value = currentUser?.email || p.email || "";
+  populateNameFields(form, p);
+  if (p.scoutLevel) form.elements.scoutLevel.value = p.scoutLevel;
+  form.elements.scoutUnit.value = p.scoutUnit || "";
+  form.elements.scoutUnitEn.value = p.scoutUnitEn || "";
+  form.elements.province.value = p.province || "";
+  form.elements.provinceEn.value = p.provinceEn || "";
+  form.elements.phone.value = p.phone || "";
+  form.elements.lineId.value = p.lineId || "";
+  document.getElementById("sgs-profile-status").classList.add("hidden");
   modal.classList.remove("hidden");
   modal.classList.add("flex");
 }

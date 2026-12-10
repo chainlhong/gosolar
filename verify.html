@@ -20,7 +20,7 @@
     <div class="text-center space-y-2">
       <img src="assets/sgs-badge.png" alt="Scouts Go Solar Badge" class="w-16 h-16 mx-auto object-contain" />
       <h1 data-i18n="verify.heading" class="text-2xl sm:text-3xl font-bold text-slate-900">ตรวจสอบความถูกต้องของเกียรติบัตร</h1>
-      <p data-i18n="verify.sub" class="text-sm text-slate-600">กรอกรหัสเกียรติบัตร Scouts Go Solar (เช่น SGS-2026-XXXXXX) เพื่อตรวจสอบข้อมูลผู้ได้รับใบประกาศ</p>
+      <p data-i18n="verify.sub" class="text-sm text-slate-600">กรอกรหัสเกียรติบัตร (เช่น SGS-2026-XXXXXX หรือ 6 ตัวท้าย) หรือกรอกอีเมลผู้เรียนเพื่อตรวจสอบ</p>
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
@@ -28,14 +28,20 @@
         <input
           type="text"
           id="verify-input"
-          placeholder="กรอกรหัสเกียรติบัตร เช่น SGS-2026-XXXXXX"
+          placeholder="กรอกรหัสเกียรติบัตร, 6 ตัวท้าย หรืออีเมล"
           required
-          class="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base uppercase focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none"
+          class="flex-1 px-4 py-3 rounded-xl border border-slate-300 text-sm sm:text-base focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none"
         />
         <button type="submit" data-i18n="verify.btn" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm sm:text-base transition shadow-sm shrink-0">
           ตรวจสอบข้อมูล
         </button>
       </form>
+      <div id="my-cert-shortcut" class="hidden mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span>ใบประกาศของคุณ: <strong id="my-cert-id-text" class="text-[#4D2A7B]"></strong></span>
+        <button type="button" id="my-cert-quick-btn" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold transition">
+          ตรวจสอบใบประกาศของฉัน →
+        </button>
+      </div>
     </div>
 
     <div id="verify-result" class="hidden"></div>
@@ -50,14 +56,27 @@
 
     initAuthModal();
     renderFooter();
-    onAuthChanged((user) => renderNavbar("verify", user));
+    onAuthChanged((user) => {
+      renderNavbar("verify", user);
+      const wrap = document.getElementById("my-cert-shortcut");
+      const idEl = document.getElementById("my-cert-id-text");
+      const btn = document.getElementById("my-cert-quick-btn");
+      if (user?.profile?.certificateId && wrap && idEl && btn) {
+        idEl.textContent = user.profile.certificateId;
+        wrap.classList.remove("hidden");
+        btn.onclick = () => performVerify(user.profile.certificateId);
+      } else if (wrap) {
+        wrap.classList.add("hidden");
+      }
+    });
 
     const inputEl = document.getElementById("verify-input");
     const resultEl = document.getElementById("verify-result");
 
     async function performVerify(certId) {
-      const cleanId = (certId || "").trim().toUpperCase();
-      if (!cleanId) return;
+      const raw = (certId || "").trim();
+      if (!raw) return;
+      const cleanId = raw.includes("@") ? raw.toLowerCase() : raw.toUpperCase();
       inputEl.value = cleanId;
 
       resultEl.classList.remove("hidden");
@@ -68,8 +87,8 @@
         resultEl.innerHTML = `
           <div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-center space-y-2">
             <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl font-bold">✕</div>
-            <h2 class="text-lg font-bold text-rose-900">${t(`ไม่พบเกียรติบัตรรหัส "${escapeHtml(cleanId)}"`, `Certificate ID "${escapeHtml(cleanId)}" Not Found`)}</h2>
-            <p class="text-sm text-rose-700">${t("โปรดตรวจสอบความถูกต้องของรหัสอีกครั้ง หรือติดต่อผู้เรียนที่ออกใบประกาศ", "Please check the ID and try again, or contact the certificate holder.")}</p>
+            <h2 class="text-lg font-bold text-rose-900">${t(`ไม่พบข้อมูลเกียรติบัตร "${escapeHtml(cleanId)}"`, `No Certificate Found for "${escapeHtml(cleanId)}"`)}</h2>
+            <p class="text-sm text-rose-700">${t("กรุณาตรวจสอบรหัสเกียรติบัตรหรืออีเมลอีกครั้ง หากยังไม่พบโปรดติดต่อผู้ดูแลระบบ", "Please double-check the Certificate ID or email, or contact the administrator.")}</p>
           </div>
         `;
         return;
@@ -126,7 +145,8 @@
 
     document.getElementById("verify-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const val = inputEl.value.trim().toUpperCase();
+      const raw = inputEl.value.trim();
+      const val = raw.includes("@") ? raw.toLowerCase() : raw.toUpperCase();
       if (val) {
         const url = new URL(window.location.href);
         url.searchParams.set("id", val);

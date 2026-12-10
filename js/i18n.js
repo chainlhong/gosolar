@@ -66,34 +66,39 @@ export const UI_DICT = {
     th: "ออกแบบตามกรอบการเรียนรู้ของ Scouts Go Solar Handbook เพื่อเสริมสร้างทักษะพลังงานสะอาดและการลงมือปฏิบัติจริง",
     en: "Designed around the Scouts Go Solar Handbook to build clean energy awareness and hands-on skills.",
   },
-  "home.certStepsTitle": { th: "ขั้นตอนการรับเกียรติบัตรออนไลน์", en: "How to Earn Your Certificate" },
+  "home.certStepsTitle": { th: "ขั้นตอนและเงื่อนไขการรับเกียรติบัตร", en: "Certificate Steps & Requirements" },
   "home.step1Title": { th: "1. ลงทะเบียน", en: "1. Register" },
   "home.step1Desc": {
-    th: "สมัครสมาชิกด้วยชื่อ-นามสกุลจริงและชื่อกองลูกเสือ เพื่อใช้บันทึกผลการเรียน",
-    en: "Sign up with your full name and Scout unit to track your learning progress.",
+    th: "สมัครสมาชิกด้วยคำนำหน้า ชื่อ-นามสกุลจริง (ไทย-อังกฤษ) และชื่อกองลูกเสือ",
+    en: "Sign up with your full name (Thai & English) and Scout unit to track your progress.",
   },
-  "home.step2Title": { th: "2. เรียนและสอบ", en: "2. Learn & Quiz" },
+  "home.step2Title": { th: "2. เรียนครบ 4 บท และสอบ ≥ 80%", en: "2. 4 Modules & Quiz ≥ 80%" },
   "home.step2Desc": {
-    th: "ศึกษาบทเรียนครบทั้ง 4 บท และทำแบบทดสอบท้ายบทเรียนให้ผ่านเกณฑ์ 80%",
-    en: "Complete all 4 modules and pass the final assessment with at least 80%.",
+    th: "ศึกษาบทเรียนครบทั้ง 4 บท และทำแบบทดสอบ 50 ข้อ (100 คะแนน) ให้ผ่านเกณฑ์ 80 คะแนนขึ้นไป",
+    en: "Complete all 4 modules and pass the 50-question exam (80/100 points or higher).",
   },
-  "home.step3Title": { th: "3. รับใบประกาศ", en: "3. Get Certified" },
+  "home.step3ActTitle": { th: "3. ส่งกิจกรรม 2 ผลงาน", en: "3. 2 Approved Activities" },
+  "home.step3ActDesc": {
+    th: "อัปโหลดกิจกรรมพลังงานแสงอาทิตย์ที่มีภาพตนเองร่วมปฏิบัติอย่างน้อย 2 กิจกรรม และผ่านการอนุมัติจาก Admin",
+    en: "Upload at least 2 hands-on solar activity posts featuring yourself, approved by an Admin.",
+  },
+  "home.step3Title": { th: "4. รับเกียรติบัตร", en: "4. Get Certified" },
   "home.step3Desc": {
-    th: "ระบบออกเกียรติบัตรพร้อมรหัสอ้างอิงและ QR Code สำหรับตรวจสอบได้ทันที",
-    en: "Receive an instant certificate with a unique ID and verifiable QR Code.",
+    th: "ปลดล็อกเกียรติบัตรทันที พร้อมรหัสอ้างอิงและ QR Code สำหรับตรวจสอบความถูกต้อง",
+    en: "Unlock your certificate with a unique ID and verifiable QR Code.",
   },
   "home.verifyTitle": { th: "ตรวจสอบเกียรติบัตร", en: "Verify Certificate" },
   "home.verifyDesc": {
-    th: "กรอกรหัสเกียรติบัตร (เช่น SGS-2026-XXXXXX) เพื่อตรวจสอบความถูกต้อง",
-    en: "Enter a certificate ID (e.g. SGS-2026-XXXXXX) to verify authenticity.",
+    th: "กรอกรหัสเกียรติบัตร, 6 ตัวท้าย หรืออีเมลผู้เรียน",
+    en: "Enter a certificate ID, 6-char short code, or learner email.",
   },
   "home.verifyBtn": { th: "ตรวจสอบ", en: "Verify" },
 
   // Verify Page
   "verify.heading": { th: "ตรวจสอบความถูกต้องของเกียรติบัตร", en: "Certificate Verification" },
   "verify.sub": {
-    th: "กรอกรหัสเกียรติบัตร Scouts Go Solar (เช่น SGS-2026-XXXXXX) เพื่อตรวจสอบข้อมูลผู้ได้รับใบประกาศ",
-    en: "Enter a Scouts Go Solar Certificate ID (e.g. SGS-2026-XXXXXX) to verify recipient details.",
+    th: "กรอกรหัสเกียรติบัตร (เช่น SGS-2026-XXXXXX หรือ 6 ตัวท้าย) หรือกรอกอีเมลผู้เรียนเพื่อตรวจสอบ",
+    en: "Enter a Certificate ID (full or 6-char code) or the learner's email to verify.",
   },
   "verify.btn": { th: "ตรวจสอบข้อมูล", en: "Verify Now" },
 

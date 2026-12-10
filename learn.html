@@ -74,6 +74,15 @@
       return currentUser?.profile?.completedModules || [];
     }
 
+    function shuffledOptionEntries(options = []) {
+      const arr = options.map((text, origIdx) => ({ text, origIdx }));
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
     function updateStaticLearnText() {
       const gbText = document.getElementById("guest-banner-text");
       if (gbText) {
@@ -285,22 +294,33 @@
               .join("")}
           </div>
 
-          <!-- Mini Quick Check -->
-          <div class="bg-slate-900 text-white rounded-2xl p-5 space-y-3">
-            <div class="text-xs font-bold uppercase tracking-wider text-amber-400">ทบทวนความเข้าใจประจำบท</div>
-            <div class="font-semibold text-sm sm:text-base">${mod.quickCheck.question}</div>
-            <div class="space-y-2" id="quick-check-options">
-              ${mod.quickCheck.options
-                .map(
-                  (opt, idx) => `
-                <button data-qc-idx="${idx}" class="w-full text-left px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm transition">
-                  ${opt}
-                </button>
-              `
-                )
-                .join("")}
+          <!-- Mini Quick Checks (3 ข้อต่อบท) -->
+          <div id="quick-check-section" class="bg-slate-900 text-white rounded-2xl p-5 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-400">ทบทวนความเข้าใจประจำบท (${1 + (mod.quickChecks?.length || 0)} ข้อ)</div>
+              <span id="qc-progress-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300 border border-slate-700"></span>
             </div>
-            <div id="quick-check-feedback" class="hidden text-xs sm:text-sm p-3 rounded-xl"></div>
+            ${[mod.quickCheck, ...(mod.quickChecks || [])]
+              .map(
+                (qc, qcNum) => `
+              <div class="space-y-2.5 ${qcNum > 0 ? "pt-4 border-t border-slate-800" : ""}">
+                <div class="font-semibold text-sm sm:text-base">${qcNum + 1}. ${qc.question}</div>
+                <div class="space-y-2">
+                  ${shuffledOptionEntries(qc.options)
+                    .map(
+                      ({ text, origIdx }) => `
+                    <button type="button" data-qc-q="${qcNum}" data-qc-idx="${origIdx}" class="w-full text-left px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm transition">
+                      ${text}
+                    </button>
+                  `
+                    )
+                    .join("")}
+                </div>
+                <div id="quick-check-feedback-${qcNum}" class="hidden text-xs sm:text-sm p-3 rounded-xl"></div>
+              </div>
+            `
+              )
+              .join("")}
           </div>
 
           ${
@@ -359,18 +379,25 @@
           }
 
           <!-- Completion Bar -->
-          <div class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <button id="mark-complete-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm transition ${
+          <div class="pt-4 border-t border-slate-200 space-y-3">
+            <div id="complete-hint" class="text-xs sm:text-sm font-medium rounded-xl px-3.5 py-2.5 border ${
               isDone
-                ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
-            }">
-              ${isDone ? t("✓ เรียนจบบทนี้แล้ว", "✓ Module Completed") : t("ทำเครื่องหมายว่าเรียนจบบทนี้", "Mark Module as Completed")}
-            </button>
+                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                : "bg-amber-50 border-amber-200 text-amber-900"
+            }"></div>
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <button id="mark-complete-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm transition ${
+                isDone
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+              }">
+                ${isDone ? t("✓ เรียนจบบทนี้แล้ว", "✓ Module Completed") : t("ทำเครื่องหมายว่าเรียนจบบทนี้", "Mark Module as Completed")}
+              </button>
 
-            <button id="next-step-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition">
-              ${nextMod ? t(`ไปบทที่ ${nextMod.number}: ${nextMod.englishTitle} →`, `Next: Module ${nextMod.number} (${nextMod.englishTitle}) →`) : t("ไปหน้าแบบทดสอบท้ายบทเรียน →", "Go to Final Quiz →")}
-            </button>
+              <button id="next-step-btn" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition">
+                ${nextMod ? t(`ไปบทที่ ${nextMod.number}: ${nextMod.englishTitle} →`, `Next: Module ${nextMod.number} (${nextMod.englishTitle}) →`) : t("ไปหน้าแบบทดสอบท้ายบทเรียน →", "Go to Final Quiz →")}
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -403,17 +430,84 @@
         });
       });
 
-      // Quick Check handler
-      const qcFeedback = document.getElementById("quick-check-feedback");
-      document.querySelectorAll("[data-qc-idx]").forEach((btn) => {
+      // Quick Check handlers (multiple questions) & completion gating
+      const qcList = [mod.quickCheck, ...(mod.quickChecks || [])].filter(Boolean);
+      const passedQcSet = new Set();
+
+      const syncQcStatus = () => {
+        const pill = document.getElementById("qc-progress-pill");
+        const hint = document.getElementById("complete-hint");
+        const btn = document.getElementById("mark-complete-btn");
+        const passedCount = passedQcSet.size;
+        const allPassed = isDone || passedCount >= qcList.length;
+
+        if (pill) {
+          pill.textContent = allPassed
+            ? t(`ผ่านครบ ${qcList.length}/${qcList.length} ข้อ ✓`, `Passed ${qcList.length}/${qcList.length} ✓`)
+            : t(`ผ่านแล้ว ${passedCount}/${qcList.length} ข้อ`, `Passed ${passedCount}/${qcList.length}`);
+          pill.className = allPassed
+            ? "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400"
+            : "text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-amber-300 border border-slate-700";
+        }
+        if (hint) {
+          if (isDone) {
+            hint.className = "text-xs sm:text-sm font-medium rounded-xl px-3.5 py-2.5 border bg-emerald-50 border-emerald-200 text-emerald-800";
+            hint.textContent = t(
+              `✓ บันทึกความคืบหน้าบทที่ ${mod.number} เรียบร้อยแล้ว สามารถไปบทถัดไปได้ทันที`,
+              `✓ Module ${mod.number} is marked completed. You can proceed to the next module.`
+            );
+          } else if (allPassed) {
+            hint.className = "text-xs sm:text-sm font-medium rounded-xl px-3.5 py-2.5 border bg-emerald-50 border-emerald-200 text-emerald-800";
+            hint.textContent = t(
+              `ตอบคำถามทบทวนครบ ${qcList.length}/${qcList.length} ข้อแล้ว! กดปุ่ม "ทำเครื่องหมายว่าเรียนจบบทนี้" เพื่อบันทึกความคืบหน้า`,
+              `All ${qcList.length}/${qcList.length} review questions passed! Click "Mark Module as Completed" to save.`
+            );
+          } else {
+            hint.className = "text-xs sm:text-sm font-medium rounded-xl px-3.5 py-2.5 border bg-amber-50 border-amber-200 text-amber-900";
+            hint.textContent = t(
+              `กรุณาตอบคำถาม "ทบทวนความเข้าใจประจำบท" ด้านบนให้ถูกต้องครบทั้ง ${qcList.length} ข้อก่อนกดเรียนจบ (ผ่านแล้ว ${passedCount}/${qcList.length} ข้อ)`,
+              `Please answer all ${qcList.length} review questions above correctly before marking complete (${passedCount}/${qcList.length} passed).`
+            );
+          }
+        }
+        if (btn && !isDone) {
+          btn.className = allPassed
+            ? "w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm transition bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
+            : "w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm transition bg-slate-200 hover:bg-slate-300 text-slate-700";
+        }
+        return allPassed;
+      };
+
+      const markQcButtonCorrect = (qNum, answerIdx) => {
+        const targetBtn = document.querySelector(`[data-qc-q="${qNum}"][data-qc-idx="${answerIdx}"]`);
+        if (!targetBtn) return;
+        targetBtn.className =
+          "w-full text-left px-4 py-2.5 rounded-xl bg-emerald-600/30 border border-emerald-400 text-emerald-100 font-semibold text-sm transition";
+        if (!targetBtn.textContent.trim().startsWith("✓")) {
+          targetBtn.textContent = `✓ ${targetBtn.textContent.trim()}`;
+        }
+      };
+
+      syncQcStatus();
+
+      document.querySelectorAll("[data-qc-q]").forEach((btn) => {
         btn.addEventListener("click", () => {
+          const qNum = Number(btn.getAttribute("data-qc-q"));
           const idx = Number(btn.getAttribute("data-qc-idx"));
-          const isCorrect = idx === mod.quickCheck.answerIndex;
+          const qc = qcList[qNum];
+          const qcFeedback = document.getElementById(`quick-check-feedback-${qNum}`);
+          if (!qc || !qcFeedback) return;
+          const isCorrect = idx === qc.answerIndex;
           qcFeedback.classList.remove("hidden");
           qcFeedback.className = isCorrect
             ? "text-xs sm:text-sm p-3 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-200"
             : "text-xs sm:text-sm p-3 rounded-xl bg-rose-500/20 border border-rose-400 text-rose-200";
-          qcFeedback.innerHTML = `<strong>${isCorrect ? "ถูกต้อง!" : "ยังไม่ถูกต้อง:"}</strong> ${mod.quickCheck.explanation}`;
+          qcFeedback.innerHTML = `<strong>${isCorrect ? "ถูกต้อง!" : "ยังไม่ถูกต้อง:"}</strong> ${qc.explanation}`;
+          if (isCorrect) {
+            markQcButtonCorrect(qNum, idx);
+            passedQcSet.add(qNum);
+            syncQcStatus();
+          }
         });
       });
 
@@ -424,7 +518,39 @@
           return;
         }
         if (isDone) return;
-        await markModuleCompleted(currentUser.uid, mod.id);
+        if (!syncQcStatus()) {
+          const hint = document.getElementById("complete-hint");
+          if (hint) {
+            hint.className = "text-xs sm:text-sm font-semibold rounded-xl px-3.5 py-2.5 border bg-rose-50 border-rose-300 text-rose-800";
+          }
+          document.getElementById("quick-check-section")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        const btn = document.getElementById("mark-complete-btn");
+        btn.disabled = true;
+        btn.textContent = t("กำลังบันทึกความคืบหน้า...", "Saving progress...");
+        try {
+          const updated = await markModuleCompleted(currentUser.uid, mod.id);
+          if (updated) {
+            currentUser.profile = { ...(currentUser.profile || {}), ...updated };
+          } else {
+            const prev = currentUser.profile?.completedModules || [];
+            currentUser.profile = {
+              ...(currentUser.profile || {}),
+              completedModules: prev.includes(mod.id) ? prev : [...prev, mod.id],
+            };
+          }
+          renderSidebar();
+          renderMainContent();
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = t("ทำเครื่องหมายว่าเรียนจบบทนี้", "Mark Module as Completed");
+          const hint = document.getElementById("complete-hint");
+          if (hint) {
+            hint.className = "text-xs sm:text-sm font-semibold rounded-xl px-3.5 py-2.5 border bg-rose-50 border-rose-300 text-rose-800";
+            hint.textContent = t("บันทึกไม่สำเร็จ: ", "Save failed: ") + (err?.message || "Unknown error");
+          }
+        }
       });
 
       document.getElementById("next-step-btn").addEventListener("click", () => {
@@ -564,13 +690,29 @@
         return;
       }
 
+      const draftKey = `sgs_quiz_draft_${currentUser.uid}`;
+      let savedDraft = {};
+      try {
+        savedDraft = JSON.parse(localStorage.getItem(draftKey) || "{}");
+      } catch {
+        savedDraft = {};
+      }
+      const totalPts = COURSE_INFO.totalPoints || 100;
+      const ptsEach = COURSE_INFO.pointsPerQuestion || 2;
+
       container.innerHTML = `
         <form id="final-quiz-form" class="space-y-6">
-          <div class="border-b border-slate-200 pb-4">
-            <h1 class="text-2xl font-bold text-slate-900">แบบทดสอบวัดความรู้ท้ายบทเรียน</h1>
-            <p class="text-sm text-slate-600 mt-1">
-              จำนวน ${COURSE_INFO.totalQuestions} ข้อ • เกณฑ์ผ่าน ${COURSE_INFO.passingScore}/${COURSE_INFO.totalQuestions} คะแนน (80%) เพื่อรับเกียรติบัตรออนไลน์
-            </p>
+          <div class="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">แบบทดสอบวัดความรู้ท้ายบทเรียน</h1>
+              <p class="text-sm text-slate-600 mt-1">
+                จำนวน ${QUIZ_QUESTIONS.length} ข้อ (ข้อละ ${ptsEach} คะแนน = ${totalPts} คะแนนเต็ม) • เกณฑ์ผ่าน ${COURSE_INFO.passingScore}/${totalPts} คะแนน (80%)
+              </p>
+              <p class="text-xs text-emerald-700 font-medium mt-0.5">✓ ระบบบันทึกคำตอบอัตโนมัติ ทำค้างไว้แล้วกลับมาทำต่อได้</p>
+            </div>
+            <div id="quiz-answered-badge" class="px-3.5 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs sm:text-sm font-bold shrink-0 self-start sm:self-auto">
+              ตอบแล้ว 0 / ${QUIZ_QUESTIONS.length} ข้อ
+            </div>
           </div>
 
           <div id="quiz-result-box" class="hidden p-4 rounded-xl border"></div>
@@ -581,12 +723,12 @@
               <div class="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                 <div class="font-bold text-slate-900 text-sm sm:text-base">${qIdx + 1}. ${q.question}</div>
                 <div class="space-y-2">
-                  ${q.options
+                  ${shuffledOptionEntries(q.options)
                     .map(
-                      (opt, oIdx) => `
+                      ({ text, origIdx }) => `
                     <label class="flex items-start gap-2.5 p-2.5 rounded-lg bg-white border border-slate-200 hover:border-amber-400 cursor-pointer text-sm">
-                      <input type="radio" name="q_${q.id}" value="${oIdx}" required class="mt-1 accent-amber-500" />
-                      <span>${opt}</span>
+                      <input type="radio" name="q_${q.id}" value="${origIdx}" ${String(savedDraft[q.id]) === String(origIdx) ? "checked" : ""} required class="mt-1 accent-amber-500" />
+                      <span>${text}</span>
                     </label>
                   `
                     )
@@ -598,23 +740,43 @@
           </div>
 
           <button type="submit" class="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-base transition shadow-md">
-            ส่งคำตอบและตรวจคะแนน
+            ส่งคำตอบและตรวจคะแนน (เต็ม ${totalPts} คะแนน)
           </button>
         </form>
       `;
 
-      document.getElementById("final-quiz-form").addEventListener("submit", async (e) => {
+      const updateAnsweredCount = () => {
+        const count = Object.keys(savedDraft).filter((k) => savedDraft[k] !== undefined && savedDraft[k] !== "").length;
+        const badge = document.getElementById("quiz-answered-badge");
+        if (badge) badge.textContent = `ตอบแล้ว ${count} / ${QUIZ_QUESTIONS.length} ข้อ`;
+      };
+      updateAnsweredCount();
+
+      const quizForm = document.getElementById("final-quiz-form");
+      quizForm.addEventListener("change", (ev) => {
+        const input = ev.target;
+        if (input && input.name && input.name.startsWith("q_")) {
+          const qId = input.name.slice(2);
+          savedDraft[qId] = Number(input.value);
+          localStorage.setItem(draftKey, JSON.stringify(savedDraft));
+          updateAnsweredCount();
+        }
+      });
+
+      quizForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        let score = 0;
+        let correctCount = 0;
         QUIZ_QUESTIONS.forEach((q) => {
           const ans = Number(fd.get(`q_${q.id}`));
-          if (ans === q.answer) score++;
+          if (ans === q.answer) correctCount++;
         });
-        const total = QUIZ_QUESTIONS.length;
+        const score = correctCount * ptsEach;
+        const total = totalPts;
         const passed = score >= COURSE_INFO.passingScore;
 
         const res = await submitQuizResult(currentUser.uid, { score, total, passed });
+        if (passed) localStorage.removeItem(draftKey);
         const box = document.getElementById("quiz-result-box");
         box.classList.remove("hidden");
 

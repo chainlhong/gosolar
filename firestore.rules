@@ -15,7 +15,7 @@ service cloud.firestore {
 
     // User profiles and lesson progress (prevent self-elevation to admin)
     match /users/{userId} {
-      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
       allow create: if isSignedIn()
                     && request.auth.uid == userId
                     && !('role' in request.resource.data);
@@ -32,9 +32,13 @@ service cloud.firestore {
       allow create: if isSignedIn()
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.score is int
-                    && request.resource.data.score >= 16
+                    && request.resource.data.score >= 80
                     && request.resource.data.fullName is string;
-      allow update, delete: if false;
+      allow update: if isAdmin()
+                    || (isSignedIn()
+                        && resource.data.uid == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email']));
+      allow delete: if false;
     }
 
     // Monthly Journals (Admin-only write)
@@ -51,19 +55,30 @@ service cloud.firestore {
 
     // Scout Activity Posts:
     // - Anyone can read
-    // - Signed-in users can create (must be 'pending' unless Admin)
-    // - Only Admin can approve (update) or delete
+    // Activity posts (public read; owner can edit/delete ONLY while pending; Admin can manage any)
     match /activity_posts/{postId} {
       allow read: if true;
       allow create: if isSignedIn()
                     && request.resource.data.uid == request.auth.uid
                     && (isAdmin() || request.resource.data.status == 'pending');
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+                    || (isSignedIn()
+                        && resource.data.uid == request.auth.uid
+                        && resource.data.status == 'pending'
+                        && request.resource.data.status == 'pending'
+                        && request.resource.data.uid == resource.data.uid);
+      allow delete: if isAdmin()
+                    || (isSignedIn()
+                        && resource.data.uid == request.auth.uid
+                        && resource.data.status == 'pending');
 
       match /photo_chunks/{chunkId} {
         allow read: if true;
         allow create: if isSignedIn();
-        allow update, delete: if isAdmin();
+        allow update, delete: if isAdmin()
+                              || (isSignedIn()
+                                  && get(/databases/$(database)/documents/activity_posts/$(postId)).data.uid == request.auth.uid
+                                  && get(/databases/$(database)/documents/activity_posts/$(postId)).data.status == 'pending');
       }
     }
   }
