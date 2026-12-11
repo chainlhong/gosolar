@@ -1539,6 +1539,8 @@ export async function trackAndGetVisitorCount() {
         } catch (err) {
           if (err?.code === "not-found" || String(err?.message || "").includes("No document")) {
             await setDoc(ref, { count: 1, updatedAt: now });
+          } else {
+            console.warn("Visitor increment failed (check firestore.rules):", err);
           }
         }
         try {
@@ -1551,7 +1553,8 @@ export async function trackAndGetVisitorCount() {
         sessionStorage.setItem(SESSION_VAL, String(count));
       } catch {}
       return count;
-    } catch {
+    } catch (err) {
+      console.warn("Visitor read failed:", err);
       try {
         const cached = Number(sessionStorage.getItem(SESSION_VAL) || 0);
         if (cached > 0) return cached;
@@ -1571,4 +1574,19 @@ export async function trackAndGetVisitorCount() {
     } catch {}
   }
   return Math.max(1, count);
+}
+
+export async function setVisitorCountForAdmin(newCount) {
+  const num = Math.max(0, Math.floor(Number(newCount) || 0));
+  const now = new Date().toISOString();
+  if (await ensureFirebase()) {
+    const { doc, setDoc } = fbModules;
+    await setDoc(doc(fbDb, "site_stats", "visitors"), { count: num, updatedAt: now });
+    try {
+      sessionStorage.setItem("sgs_visit_count_val", String(num));
+    } catch {}
+    return num;
+  }
+  localStorage.setItem("sgs_demo_visitors", String(num));
+  return num;
 }

@@ -66,7 +66,10 @@
           <div id="stat-pending-acts" class="text-2xl font-bold text-amber-700 mt-1">0</div>
         </a>
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="text-xs text-slate-500">ผู้เข้าชมเว็บไซต์</div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs text-slate-500">ผู้เข้าชมเว็บไซต์</span>
+            <button type="button" id="edit-visitors-btn" class="text-[11px] font-semibold text-[#4D2A7B] hover:underline">ตั้งค่า</button>
+          </div>
           <div id="stat-visitors" class="text-2xl font-bold text-[#4D2A7B] mt-1">-</div>
         </div>
       </section>
@@ -153,6 +156,7 @@
       getActivityPosts,
       getEvaluations,
       trackAndGetVisitorCount,
+      setVisitorCountForAdmin,
     } from "./js/data-service.js";
     import { renderNavbar, renderFooter, initAuthModal, openAuthModal, formatThaiDate, escapeHtml } from "./js/ui-shared.js";
 
@@ -341,6 +345,24 @@
     document.getElementById("learner-search").addEventListener("input", renderLearnersTable);
     document.getElementById("learner-filter").addEventListener("change", renderLearnersTable);
     document.getElementById("refresh-admin-btn").addEventListener("click", loadAdminData);
+    document.getElementById("edit-visitors-btn").addEventListener("click", async () => {
+      const curr = document.getElementById("stat-visitors").textContent.replace(/,/g, "");
+      const val = prompt("กำหนดยอดผู้เข้าชมเว็บไซต์เริ่มต้น (เช่น 95 จาก AWStats):", curr && curr !== "-" ? curr : "95");
+      if (val === null) return;
+      const num = Number(val);
+      if (Number.isNaN(num) || num < 0) {
+        alert("กรุณากรอกตัวเลขที่ถูกต้อง");
+        return;
+      }
+      try {
+        const saved = await setVisitorCountForAdmin(num);
+        document.getElementById("stat-visitors").textContent = saved.toLocaleString();
+        const footerCount = document.getElementById("sgs-visitor-count");
+        if (footerCount) footerCount.textContent = saved.toLocaleString();
+      } catch (err) {
+        alert("บันทึกไม่สำเร็จ (ตรวจสอบว่า Publish กฎล่าสุดใน firestore.rules แล้ว): " + (err?.message || ""));
+      }
+    });
 
     document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
