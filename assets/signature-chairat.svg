@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 80" width="260" height="80" fill="none">
+  <!-- Stylized cursive handwritten signature: Chairat R. -->
+  <path
+    d="M48 22 C30 16, 16 34, 22 50 C27 64, 48 60, 58 46
+       M56 18 C52 34, 48 48, 46 58 C50 46, 58 38, 64 42 C68 45, 65 54, 71 54
+       C76 54, 80 42, 85 42 C89 42, 87 53, 92 53 C96 53, 99 44, 102 43 C103 48, 103 53, 107 53
+       C112 53, 114 42, 119 41 C122 40, 121 53, 127 52
+       C133 51, 136 42, 141 42 C145 42, 143 52, 149 52
+       C156 52, 162 24, 166 18 C163 32, 159 46, 162 52 C165 56, 174 48, 180 44
+       M152 32 C162 30, 173 29, 182 30"
+    stroke="#1e3a8a"
+    stroke-width="2.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Dot above i -->
+  <circle cx="104" cy="34" r="1.8" fill="#1e3a8a" />
+  <!-- Initial R. and flourish underline -->
+  <path
+    d="M196 54 C198 38, 200 24, 202 18 C212 16, 224 20, 220 29 C217 36, 206 37, 201 37 C209 41, 217 50, 228 53
+       M188 62 C206 60, 226 57, 242 54"
+    stroke="#1e3a8a"
+    stroke-width="2.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <circle cx="236" cy="51" r="1.6" fill="#1e3a8a" />
+</svg>
