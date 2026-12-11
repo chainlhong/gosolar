@@ -430,10 +430,12 @@ export function renderFooter() {
             <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${t("SDG 13: โลกร้อน", "SDG 13: Climate")}</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <div class="inline-flex items-center gap-2.5 bg-white/95 px-2.5 py-1 rounded-lg">
+            <div class="inline-flex flex-wrap items-center gap-2.5 bg-white/95 px-2.5 py-1 rounded-lg">
+              <img src="assets/scouts-for-sdgs.png" alt="Scouts for SDGs" class="h-3.5 object-contain" />
+              <span class="h-3.5 w-px bg-slate-200"></span>
               <img src="assets/earth-tribe.png" alt="Earth Tribe" class="h-5 object-contain" />
               <span class="h-3.5 w-px bg-slate-200"></span>
-              <img src="assets/scouts-for-sdgs.png" alt="Scouts for SDGs" class="h-3.5 object-contain" />
+              <img src="assets/solafrica-logo.svg" alt="Solafrica" class="h-3.5 object-contain" />
             </div>
             <a href="https://www.facebook.com/SgSTHAI" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1877F2]/25 hover:bg-[#1877F2]/40 border border-[#1877F2]/40 text-sky-200 text-xs font-semibold transition">
               <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z"/></svg>
