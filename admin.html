@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>แดชบอร์ดผู้เรียน (Admin) - Scouts Go Solar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Sarabun', sans-serif; }
+    h1, h2, h3, h4, .font-heading { font-family: 'Prompt', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <div id="navbar-root"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <!-- Banner -->
+    <section class="sgs-page-banner bg-gradient-to-r from-[#4D2A7B] via-purple-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold">
+          🛠️ Admin Control Center
+        </span>
+        <h1 class="text-2xl sm:text-3xl font-bold">แดชบอร์ดติดตามผู้เรียนและรายงานผล</h1>
+        <p class="text-sm text-purple-100">ตรวจสอบรายชื่อผู้ลงทะเบียน ความคืบหน้า 4 บทเรียน คะแนนสอบ กิจกรรม และส่งออก Excel (CSV)</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="activities.html" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+          ตรวจกิจกรรมรออนุมัติ →
+        </a>
+        <a href="certificate.html?preview=1" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-xs sm:text-sm transition">
+          🎓 ตัวอย่างเกียรติบัตร
+        </a>
+      </div>
+    </section>
+
+    <!-- Gate / Access State -->
+    <div id="admin-gate" class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-600">
+      กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ...
+    </div>
+
+    <!-- Admin Dashboard Body -->
+    <div id="admin-content" class="hidden space-y-6">
+      <!-- Stats Row -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">ลงทะเบียนทั้งหมด</div>
+          <div id="stat-total-users" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">เรียนครบ 4/4 บท</div>
+          <div id="stat-completed-4" class="text-2xl font-bold text-sky-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">สอบผ่าน ≥ 80%</div>
+          <div id="stat-quiz-passed" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">ได้เกียรติบัตรแล้ว</div>
+          <div id="stat-certified" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+        </div>
+        <a href="activities.html" class="bg-amber-50 hover:bg-amber-100 rounded-2xl border border-amber-200 p-4 shadow-sm transition block">
+          <div class="text-xs text-amber-800 font-semibold">กิจกรรมรออนุมัติ</div>
+          <div id="stat-pending-acts" class="text-2xl font-bold text-amber-700 mt-1">0</div>
+        </a>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="text-xs text-slate-500">ผู้เข้าชมเว็บไซต์</div>
+          <div id="stat-visitors" class="text-2xl font-bold text-[#4D2A7B] mt-1">-</div>
+        </div>
+      </section>
+
+      <!-- Tabs -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-2">
+        <div class="flex gap-2">
+          <button type="button" data-admin-tab="learners" class="px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white transition">
+            👥 รายชื่อผู้เรียนทั้งหมด
+          </button>
+          <button type="button" data-admin-tab="evaluations" class="px-4 py-2 rounded-xl text-sm font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+            ⭐ ผลประเมินหลักสูตร
+          </button>
+        </div>
+        <button type="button" id="refresh-admin-btn" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-700 transition">
+          🔄 รีเฟรชข้อมูล
+        </button>
+      </div>
+
+      <!-- Tab 1: Learners -->
+      <section id="tab-panel-learners" class="space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
+            <input
+              type="text"
+              id="learner-search"
+              placeholder="ค้นหาชื่อ, อีเมล, โรงเรียน, จังหวัด, เบอร์โทร หรือรหัสเกียรติบัตร..."
+              class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none"
+            />
+            <select id="learner-filter" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-400 outline-none">
+              <option value="all">สถานะทั้งหมด</option>
+              <option value="learning">กำลังเรียน (ยังไม่ครบ 4 บท)</option>
+              <option value="passed_wait">สอบผ่านแล้ว / รอปลดล็อกใบประกาศ</option>
+              <option value="certified">ได้รับเกียรติบัตรแล้ว</option>
+            </select>
+          </div>
+          <button type="button" id="export-learners-csv" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm shrink-0">
+            📥 ส่งออกรายชื่อ (CSV / Excel)
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4 font-bold">#</th>
+                  <th class="py-3 px-4 font-bold">ผู้เรียน</th>
+                  <th class="py-3 px-4 font-bold">กองลูกเสือ / จังหวัด</th>
+                  <th class="py-3 px-4 font-bold">ช่องทางติดต่อ</th>
+                  <th class="py-3 px-4 font-bold text-center">บทเรียน</th>
+                  <th class="py-3 px-4 font-bold text-center">คะแนนสอบ</th>
+                  <th class="py-3 px-4 font-bold text-center">กิจกรรม</th>
+                  <th class="py-3 px-4 font-bold">เกียรติบัตร</th>
+                  <th class="py-3 px-4 font-bold">วันที่สมัคร</th>
+                </tr>
+              </thead>
+              <tbody id="learners-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Evaluations -->
+      <section id="tab-panel-evaluations" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div id="eval-summary-text" class="text-sm font-semibold text-slate-700">กำลังโหลดผลประเมิน...</div>
+          <button type="button" id="export-evals-csv" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition shadow-sm">
+            📥 ส่งออกผลประเมิน (CSV)
+          </button>
+        </div>
+        <div id="evaluations-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+    </div>
+  </main>
+
+  <div id="footer-root"></div>
+
+  <script type="module">
+    import {
+      onAuthChanged,
+      isAdminUser,
+      getAllUsersForAdmin,
+      getActivityPosts,
+      getEvaluations,
+      trackAndGetVisitorCount,
+    } from "./js/data-service.js";
+    import { renderNavbar, renderFooter, initAuthModal, openAuthModal, formatThaiDate, escapeHtml } from "./js/ui-shared.js";
+
+    initAuthModal();
+    renderFooter();
+
+    let currentUser = null;
+    let allUsers = [];
+    let activityStatsByUid = {};
+    let allEvals = [];
+
+    function csvCell(val) {
+      const s = String(val ?? "").replace(/"/g, '""');
+      return `"${s}"`;
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const lines = [headers.map(csvCell).join(",")];
+      rows.forEach((r) => lines.push(r.map(csvCell).join(",")));
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function getFilteredUsers() {
+      const q = (document.getElementById("learner-search")?.value || "").trim().toLowerCase();
+      const filter = document.getElementById("learner-filter")?.value || "all";
+      return allUsers.filter((u) => {
+        const modulesDone = Array.isArray(u.completedModules) ? u.completedModules.length : 0;
+        const hasCert = Boolean(u.certificateId);
+        if (filter === "learning" && modulesDone >= 4) return false;
+        if (filter === "passed_wait" && (!u.quizPassed || hasCert)) return false;
+        if (filter === "certified" && !hasCert) return false;
+        if (!q) return true;
+        const hay = [
+          u.fullName,
+          u.fullNameEn,
+          u.email,
+          u.scoutUnit,
+          u.scoutUnitEn,
+          u.province,
+          u.phone,
+          u.lineId,
+          u.certificateId,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderLearnersTable() {
+      const tbody = document.getElementById("learners-tbody");
+      const list = getFilteredUsers();
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">ไม่พบข้อมูลผู้เรียนที่ตรงกับเงื่อนไข</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list
+        .map((u, idx) => {
+          const modCount = Array.isArray(u.completedModules) ? u.completedModules.length : 0;
+          const actStat = activityStatsByUid[u.uid] || { approved: 0, pending: 0 };
+          const scoreText = u.quizScore ? `${u.quizScore}/${u.quizTotal || 100}` : "-";
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4 text-slate-400">${idx + 1}</td>
+              <td class="py-3 px-4">
+                <div class="font-bold text-slate-900">${escapeHtml(u.fullName || "-")}</div>
+                ${u.fullNameEn ? `<div class="text-xs text-slate-500">${escapeHtml(u.fullNameEn)}</div>` : ""}
+                <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-medium">${escapeHtml(u.scoutLevel || "-")}</span>
+              </td>
+              <td class="py-3 px-4">
+                <div class="text-slate-800 font-medium">${escapeHtml(u.scoutUnit || "-")}</div>
+                <div class="text-xs text-slate-500">${escapeHtml(u.province || "-")}</div>
+              </td>
+              <td class="py-3 px-4 text-xs space-y-0.5">
+                <div class="text-slate-700">${escapeHtml(u.email || "-")}</div>
+                ${u.phone ? `<div class="text-slate-500">📞 ${escapeHtml(u.phone)}</div>` : ""}
+                ${u.lineId ? `<div class="text-emerald-700">LINE: ${escapeHtml(u.lineId)}</div>` : ""}
+              </td>
+              <td class="py-3 px-4 text-center">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${
+                  modCount >= 4 ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
+                }">${modCount}/4</span>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${
+                  u.quizPassed ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"
+                }">${escapeHtml(scoreText)}</span>
+              </td>
+              <td class="py-3 px-4 text-center">
+                <span class="px-2 py-0.5 rounded-full text-xs font-bold ${
+                  actStat.approved >= 2 ? "bg-emerald-100 text-emerald-700" : "bg-amber-50 text-amber-800"
+                }">${actStat.approved}/2</span>
+                ${actStat.pending > 0 ? `<div class="text-[10px] text-amber-600">รอตรวจ ${actStat.pending}</div>` : ""}
+              </td>
+              <td class="py-3 px-4">
+                ${
+                  u.certificateId
+                    ? `<a href="certificate.html?id=${encodeURIComponent(u.certificateId)}" class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-xs font-bold">${escapeHtml(u.certificateId)} ↗</a>`
+                    : `<span class="text-xs text-slate-400">ยังไม่ได้รับ</span>`
+                }
+              </td>
+              <td class="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">${u.createdAt ? formatThaiDate(u.createdAt) : "-"}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderEvaluations() {
+      const summaryEl = document.getElementById("eval-summary-text");
+      const listEl = document.getElementById("evaluations-list");
+      if (!allEvals.length) {
+        summaryEl.textContent = "ยังไม่มีผู้ส่งแบบประเมินหลักสูตร";
+        listEl.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 text-sm">ยังไม่มีข้อมูลการประเมิน</div>`;
+        return;
+      }
+      const avg = (key) => {
+        const vals = allEvals.map((e) => Number(e[key] || 0)).filter((v) => v > 0);
+        return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2) : "-";
+      };
+      summaryEl.innerHTML = `จำนวนผู้ประเมินทั้งหมด <strong>${allEvals.length}</strong> คน • เฉลี่ยความพึงพอใจ: เนื้อหา <strong>${avg("contentRating")}/5</strong> • ความชัดเจน <strong>${avg("clarityRating")}/5</strong> • การนำไปใช้ <strong>${avg("usabilityRating")}/5</strong>`;
+
+      listEl.innerHTML = allEvals
+        .map(
+          (ev) => `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-slate-900 text-sm">${escapeHtml(ev.fullName || ev.email || "ผู้เรียน")}</div>
+              <span class="text-[11px] text-slate-400">${ev.submittedAt ? formatThaiDate(ev.submittedAt) : ""}</span>
+            </div>
+            <div class="text-xs text-slate-500">${escapeHtml(ev.scoutUnit || "")} • ${escapeHtml(ev.province || "")}</div>
+            <div class="flex flex-wrap gap-2 text-xs pt-1">
+              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">เนื้อหา: ${ev.contentRating || "-"}/5</span>
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200">ความชัดเจน: ${ev.clarityRating || "-"}/5</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">นำไปใช้: ${ev.usabilityRating || "-"}/5</span>
+            </div>
+            ${ev.comment ? `<p class="text-xs sm:text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100 mt-1">${escapeHtml(ev.comment)}</p>` : ""}
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    async function loadAdminData() {
+      const [users, posts, evals, visitors] = await Promise.all([
+        getAllUsersForAdmin(),
+        getActivityPosts(),
+        getEvaluations(),
+        trackAndGetVisitorCount(),
+      ]);
+      allUsers = users;
+      allEvals = evals;
+      activityStatsByUid = {};
+      let pendingActs = 0;
+      posts.forEach((p) => {
+        const st = p.status || "approved";
+        if (st === "pending") pendingActs++;
+        if (!p.uid) return;
+        if (!activityStatsByUid[p.uid]) activityStatsByUid[p.uid] = { approved: 0, pending: 0 };
+        if (st === "approved") activityStatsByUid[p.uid].approved++;
+        else if (st === "pending") activityStatsByUid[p.uid].pending++;
+      });
+
+      document.getElementById("stat-total-users").textContent = users.length;
+      document.getElementById("stat-completed-4").textContent = users.filter(
+        (u) => (u.completedModules || []).length >= 4
+      ).length;
+      document.getElementById("stat-quiz-passed").textContent = users.filter((u) => u.quizPassed).length;
+      document.getElementById("stat-certified").textContent = users.filter((u) => u.certificateId).length;
+      document.getElementById("stat-pending-acts").textContent = pendingActs;
+      document.getElementById("stat-visitors").textContent = visitors != null ? Number(visitors).toLocaleString() : "-";
+
+      renderLearnersTable();
+      renderEvaluations();
+    }
+
+    document.getElementById("learner-search").addEventListener("input", renderLearnersTable);
+    document.getElementById("learner-filter").addEventListener("change", renderLearnersTable);
+    document.getElementById("refresh-admin-btn").addEventListener("click", loadAdminData);
+
+    document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.getAttribute("data-admin-tab");
+        document.getElementById("tab-panel-learners").classList.toggle("hidden", tab !== "learners");
+        document.getElementById("tab-panel-evaluations").classList.toggle("hidden", tab !== "evaluations");
+        document.querySelectorAll("[data-admin-tab]").forEach((b) => {
+          b.className =
+            b === btn
+              ? "px-4 py-2 rounded-xl text-sm font-bold bg-slate-900 text-white transition"
+              : "px-4 py-2 rounded-xl text-sm font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition";
+        });
+      });
+    });
+
+    document.getElementById("export-learners-csv").addEventListener("click", () => {
+      const list = getFilteredUsers();
+      const headers = [
+        "ลำดับ",
+        "ชื่อ-นามสกุล (ไทย)",
+        "ชื่อ-นามสกุล (อังกฤษ)",
+        "ประเภทลูกเสือ",
+        "กองลูกเสือ/โรงเรียน",
+        "โรงเรียน (อังกฤษ)",
+        "จังหวัด",
+        "อีเมล",
+        "เบอร์โทร",
+        "LINE ID",
+        "บทเรียน (จาก 4)",
+        "คะแนนสอบ",
+        "กิจกรรมอนุมัติ (จาก 2)",
+        "เลขที่เกียรติบัตร",
+        "วันที่สมัคร",
+      ];
+      const rows = list.map((u, idx) => {
+        const act = activityStatsByUid[u.uid] || { approved: 0 };
+        return [
+          idx + 1,
+          u.fullName || "",
+          u.fullNameEn || "",
+          u.scoutLevel || "",
+          u.scoutUnit || "",
+          u.scoutUnitEn || "",
+          u.province || "",
+          u.email || "",
+          u.phone || "",
+          u.lineId || "",
+          Array.isArray(u.completedModules) ? u.completedModules.length : 0,
+          u.quizScore ? `${u.quizScore}/${u.quizTotal || 100}` : "0",
+          act.approved,
+          u.certificateId || "",
+          u.createdAt || "",
+        ];
+      });
+      downloadCsv(`sgs-learners-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    });
+
+    document.getElementById("export-evals-csv").addEventListener("click", () => {
+      const headers = ["ชื่อ-นามสกุล", "อีเมล", "โรงเรียน", "จังหวัด", "เนื้อหา (1-5)", "ความชัดเจน (1-5)", "การนำไปใช้ (1-5)", "ข้อเสนอแนะ", "วันที่ส่ง"];
+      const rows = allEvals.map((e) => [
+        e.fullName || "",
+        e.email || "",
+        e.scoutUnit || "",
+        e.province || "",
+        e.contentRating || "",
+        e.clarityRating || "",
+        e.usabilityRating || "",
+        e.comment || "",
+        e.submittedAt || "",
+      ]);
+      downloadCsv(`sgs-evaluations-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+    });
+
+    onAuthChanged(async (user) => {
+      currentUser = user;
+      renderNavbar("admin", user);
+      const gateEl = document.getElementById("admin-gate");
+      const contentEl = document.getElementById("admin-content");
+
+      if (!user) {
+        contentEl.classList.add("hidden");
+        gateEl.classList.remove("hidden");
+        gateEl.innerHTML = `
+          <div class="space-y-3">
+            <div class="text-lg font-bold text-slate-900">กรุณาเข้าสู่ระบบด้วยบัญชีผู้ดูแล (Admin)</div>
+            <button type="button" id="admin-login-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm">
+              เข้าสู่ระบบ
+            </button>
+          </div>
+        `;
+        document.getElementById("admin-login-btn").addEventListener("click", () => openAuthModal("login"));
+        return;
+      }
+
+      if (!isAdminUser(user)) {
+        contentEl.classList.add("hidden");
+        gateEl.classList.remove("hidden");
+        gateEl.innerHTML = `
+          <div class="space-y-2 text-rose-700">
+            <div class="text-lg font-bold">ไม่มีสิทธิ์เข้าถึงหน้าผู้ดูแลระบบ</div>
+            <p class="text-sm text-slate-600">หน้านี้สงวนสิทธิ์ไว้สำหรับผู้ดูแลโครงการ Scouts Go Solar Thailand เท่านั้น</p>
+            <a href="index.html" class="inline-block mt-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">กลับหน้าแรก</a>
+          </div>
+        `;
+        return;
+      }
+
+      gateEl.classList.add("hidden");
+      contentEl.classList.remove("hidden");
+      await loadAdminData();
+    });
+  </script>
+</body>
+</html>

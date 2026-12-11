@@ -1507,6 +1507,19 @@ export async function getEvaluations() {
   return getDemoEvals();
 }
 
+export async function getAllUsersForAdmin() {
+  if (await ensureFirebase()) {
+    const { collection, getDocs } = fbModules;
+    const snap = await getDocs(collection(fbDb, "users"));
+    return snap.docs
+      .map((d) => ({ uid: d.id, ...d.data() }))
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  }
+  return Object.values(getDemoUsers()).sort((a, b) =>
+    (b.createdAt || "").localeCompare(a.createdAt || "")
+  );
+}
+
 export async function trackAndGetVisitorCount() {
   const SESSION_FLAG = "sgs_visit_counted";
   const SESSION_VAL = "sgs_visit_count_val";

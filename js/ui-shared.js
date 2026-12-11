@@ -238,9 +238,11 @@ export function renderNavbar(activePage, currentUser) {
       : "px-2.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-amber-700 hover:bg-amber-50 transition whitespace-nowrap";
 
   const demoBadge = isAdminUser(currentUser)
-    ? isDemoMode()
-      ? `<span title="กำลังทำงานในโหมดทดสอบ (LocalStorage) — ใส่ค่าใน js/firebase-config.js เพื่อเชื่อมต่อ Firebase จริง" class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">Demo Mode</span>`
-      : `<span class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">Firebase Connected</span>`
+    ? `${
+        isDemoMode()
+          ? `<span title="กำลังทำงานในโหมดทดสอบ (LocalStorage) — ใส่ค่าใน js/firebase-config.js เพื่อเชื่อมต่อ Firebase จริง" class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-300 whitespace-nowrap">Demo Mode</span>`
+          : `<span class="hidden xl:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">Firebase Connected</span>`
+      }<a href="admin.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-[#4D2A7B] hover:bg-purple-900 text-white transition whitespace-nowrap shadow-sm">📊 ${t("ผู้เรียน", "Admin")}</a>`
     : "";
 
   const lang = getLang();
@@ -981,9 +983,14 @@ function initThemeModal() {
         <div id="sgs-theme-status" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <a href="certificate.html?preview=1" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#4D2A7B] text-xs font-bold transition">
-            🎓 ดูตัวอย่างเกียรติบัตร
-          </a>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="admin.html" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition">
+              📊 แดชบอร์ดผู้เรียน
+            </a>
+            <a href="certificate.html?preview=1" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-[#4D2A7B] text-xs font-bold transition">
+              🎓 ตัวอย่างเกียรติบัตร
+            </a>
+          </div>
           <div class="flex items-center gap-2">
             <button type="button" id="sgs-theme-cancel" class="px-4 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-100">ปิด</button>
             <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm transition">บันทึกใช้ทั้งเว็บ</button>
