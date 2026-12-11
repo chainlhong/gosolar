@@ -4,8 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>เกียรติบัตรออนไลน์ - Scouts Go Solar</title>
+  <meta name="description" content="เกียรติบัตรออนไลน์รับรองการสำเร็จหลักสูตร Scouts Go Solar Thailand" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Scouts Go Solar Thailand" />
+  <meta property="og:title" content="Certificate of Completion - Scouts Go Solar Thailand" />
+  <meta property="og:description" content="เกียรติบัตรออนไลน์รับรองการผ่านการเรียนรู้ ทดสอบ และปฏิบัติกิจกรรมพลังงานแสงอาทิตย์ Scouts Go Solar" />
+  <meta property="og:image" content="https://sgs.sgcthailand.com/assets/og-cover.png" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -67,6 +75,9 @@
       <div class="flex flex-wrap gap-2">
         <button id="copy-verify-btn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-semibold transition">
           คัดลอกลิงก์ตรวจสอบ
+        </button>
+        <button id="download-png-btn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition shadow-sm">
+          🖼️ บันทึกรูปภาพ (PNG)
         </button>
         <button id="print-cert-btn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition shadow-sm">
           พิมพ์ / บันทึกเป็น PDF
@@ -311,6 +322,37 @@
       document.getElementById("print-cert-btn").textContent = t("พิมพ์ / บันทึกเป็น PDF", "Print / Save as PDF");
       document.getElementById("copy-verify-btn").textContent = t("คัดลอกลิงก์ตรวจสอบ", "Copy Verify Link");
       document.getElementById("print-cert-btn").onclick = () => window.print();
+
+      const pngBtn = document.getElementById("download-png-btn");
+      pngBtn.textContent = t("🖼️ บันทึกรูปภาพ (PNG)", "🖼️ Save as Image (PNG)");
+      pngBtn.onclick = async () => {
+        if (!window.html2canvas) {
+          alert(t("กำลังโหลดตัวสร้างรูปภาพ กรุณาลองใหม่อีกครั้ง", "Image generator is loading, please try again."));
+          return;
+        }
+        const prevText = pngBtn.textContent;
+        pngBtn.disabled = true;
+        pngBtn.textContent = t("กำลังสร้างรูปภาพ...", "Generating PNG...");
+        try {
+          const canvas = await window.html2canvas(sheetEl, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+          });
+          const dataUrl = canvas.toDataURL("image/png");
+          const link = document.createElement("a");
+          link.download = `Scouts-Go-Solar-${cert.certificateId}.png`;
+          link.href = dataUrl;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        } catch (err) {
+          alert(t("ไม่สามารถบันทึกรูปได้ กรุณาใช้ปุ่มพิมพ์/บันทึก PDF แทน", "Could not export PNG. Please use Print / Save as PDF instead."));
+        } finally {
+          pngBtn.disabled = false;
+          pngBtn.textContent = prevText;
+        }
+      };
     }
 
     onLangChange(() => {
