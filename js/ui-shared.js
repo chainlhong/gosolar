@@ -297,7 +297,7 @@ export function renderNavbar(activePage, currentUser) {
             <img src="assets/sgs-badge.png" alt="Scouts Go Solar" class="w-8 h-8 sm:w-9 sm:h-9 object-contain group-hover:scale-105 transition shrink-0" />
             <div class="min-w-0">
               <div class="text-xs sm:text-base font-bold text-slate-900 leading-none truncate">Scouts Go Solar</div>
-              <div class="text-[10px] sm:text-[11px] text-slate-500 leading-tight truncate">Earth Tribe • WOSM</div>
+              <div class="text-[10px] sm:text-[11px] text-slate-500 leading-tight truncate">Earth Tribe • WOSM × Solafrica</div>
             </div>
           </a>
           ${demoBadge}
