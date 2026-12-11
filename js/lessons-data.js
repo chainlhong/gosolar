@@ -1323,3 +1323,93 @@ export const SOLAFRICA_RESOURCES = [
     ],
   },
 ];
+
+/**
+ * แบบประเมินความพึงพอใจหลักสูตร Scouts Go Solar (12 ข้อ)
+ */
+export const EVALUATION_QUESTIONS = [
+  {
+    id: "e1",
+    category: "ด้านเนื้อหาบทเรียนและคู่มือ WOSM",
+    categoryEn: "Curriculum & WOSM Handbook Content",
+    th: "ความชัดเจนและเข้าใจง่ายของเนื้อหาบทเรียนทั้ง 4 บท",
+    en: "Clarity and ease of understanding across all 4 modules",
+  },
+  {
+    id: "e2",
+    category: "ด้านเนื้อหาบทเรียนและคู่มือ WOSM",
+    categoryEn: "Curriculum & WOSM Handbook Content",
+    th: "ความน่าสนใจและความเหมาะสมของกิจกรรมปฏิบัติ (DIY / Solar Cooker / SODIS)",
+    en: "Engagement and practicality of hands-on activities (DIY / Solar Cooker / SODIS)",
+  },
+  {
+    id: "e3",
+    category: "ด้านเนื้อหาบทเรียนและคู่มือ WOSM",
+    categoryEn: "Curriculum & WOSM Handbook Content",
+    th: "ความเชื่อมโยงกับเป้าหมาย SDGs (SDG 7 & SDG 13) และโครงการ Earth Tribe",
+    en: "Relevance to UN SDGs (SDG 7 & SDG 13) and the Earth Tribe initiative",
+  },
+  {
+    id: "e4",
+    category: "ด้านเนื้อหาบทเรียนและคู่มือ WOSM",
+    categoryEn: "Curriculum & WOSM Handbook Content",
+    th: "ประโยชน์ของคลังคู่มือ PDF (Solafrica) และจดหมายข่าวประกอบการเรียนรู้",
+    en: "Usefulness of the Solafrica PDF manuals and newsletter archive",
+  },
+  {
+    id: "e5",
+    category: "ด้านการใช้งานเว็บไซต์และสื่อการเรียนรู้",
+    categoryEn: "Platform Usability & Learning Experience",
+    th: "ความสวยงามและความเป็นระเบียบของการออกแบบเว็บไซต์",
+    en: "Visual design, layout clarity, and overall presentation",
+  },
+  {
+    id: "e6",
+    category: "ด้านการใช้งานเว็บไซต์และสื่อการเรียนรู้",
+    categoryEn: "Platform Usability & Learning Experience",
+    th: "ความสะดวกและความรวดเร็วในการใช้งานเมนูและระบบเรียนออนไลน์",
+    en: "Ease of navigation and responsiveness of the online learning portal",
+  },
+  {
+    id: "e7",
+    category: "ด้านการใช้งานเว็บไซต์และสื่อการเรียนรู้",
+    categoryEn: "Platform Usability & Learning Experience",
+    th: "ประโยชน์ของระบบสลับภาษา (TH / EN) และการเปิดอ่านเอกสารในเว็บ",
+    en: "Usefulness of bilingual (TH / EN) support and in-browser PDF viewer",
+  },
+  {
+    id: "e8",
+    category: "ด้านการใช้งานเว็บไซต์และสื่อการเรียนรู้",
+    categoryEn: "Platform Usability & Learning Experience",
+    th: "ความเหมาะสมของแบบทดสอบวัดความรู้และเกณฑ์การผ่าน (80%)",
+    en: "Appropriateness of the final assessment and 80% passing criteria",
+  },
+  {
+    id: "e9",
+    category: "ด้านการนำไปประยุกต์ใช้และผลลัพธ์",
+    categoryEn: "Impact & Practical Application",
+    th: "ความรู้ความเข้าใจด้านพลังงานแสงอาทิตย์เพิ่มขึ้นหลังจากเรียนจบ",
+    en: "Increase in your solar energy knowledge after completing the course",
+  },
+  {
+    id: "e10",
+    category: "ด้านการนำไปประยุกต์ใช้และผลลัพธ์",
+    categoryEn: "Impact & Practical Application",
+    th: "ความมั่นใจในการนำกิจกรรม Scouts Go Solar ไปจัดในกองลูกเสือหรือโรงเรียน",
+    en: "Confidence to organize Scouts Go Solar activities in your Scout unit or school",
+  },
+  {
+    id: "e11",
+    category: "ด้านการนำไปประยุกต์ใช้และผลลัพธ์",
+    categoryEn: "Impact & Practical Application",
+    th: "ความพึงพอใจต่อระบบออกเกียรติบัตรออนไลน์และ QR Code ตรวจสอบได้",
+    en: "Satisfaction with the online certificate and QR verification system",
+  },
+  {
+    id: "e12",
+    category: "ด้านการนำไปประยุกต์ใช้และผลลัพธ์",
+    categoryEn: "Impact & Practical Application",
+    th: "ความพึงพอใจโดยรวมต่อบทเรียนออนไลน์ Scouts Go Solar",
+    en: "Overall satisfaction with the Scouts Go Solar online course",
+  },
+];

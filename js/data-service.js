@@ -1428,3 +1428,64 @@ export async function deleteCustomSong(songId) {
   }
   return updated;
 }
+
+// ---------- Course Satisfaction Evaluations ----------
+const DEMO_EVALS_KEY = "sgs_demo_evaluations";
+
+function getDemoEvals() {
+  try {
+    return JSON.parse(localStorage.getItem(DEMO_EVALS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+export async function submitEvaluation(uid, { ratings, average, comment, fullName, scoutUnit, province }) {
+  const record = {
+    uid,
+    fullName: (fullName || "").trim(),
+    scoutUnit: (scoutUnit || "").trim(),
+    province: (province || "").trim(),
+    ratings,
+    average: Number(average),
+    comment: (comment || "").trim(),
+    submittedAt: new Date().toISOString(),
+  };
+
+  if (await ensureFirebase()) {
+    const { doc, setDoc, updateDoc, getDoc } = fbModules;
+    await setDoc(doc(fbDb, "evaluations", uid), record);
+    const userRef = doc(fbDb, "users", uid);
+    await updateDoc(userRef, { evaluationCompleted: true });
+    const snap = await getDoc(userRef);
+    return { profile: snap.data(), evaluation: record };
+  }
+
+  const evals = getDemoEvals().filter((e) => e.uid !== uid);
+  evals.unshift(record);
+  localStorage.setItem(DEMO_EVALS_KEY, JSON.stringify(evals));
+
+  const users = getDemoUsers();
+  if (users[uid]) {
+    users[uid].evaluationCompleted = true;
+    saveDemoUsers(users);
+    notifyDemoListeners({ uid, email: users[uid].email, profile: users[uid] });
+    return { profile: users[uid], evaluation: record };
+  }
+  return { profile: null, evaluation: record };
+}
+
+export async function getEvaluations() {
+  if (await ensureFirebase()) {
+    try {
+      const { collection, getDocs, query, orderBy } = fbModules;
+      const q = query(collection(fbDb, "evaluations"), orderBy("submittedAt", "desc"));
+      const snap = await getDocs(q);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    } catch (err) {
+      console.warn("Firestore evaluations fallback:", err);
+      return [];
+    }
+  }
+  return getDemoEvals();
+}

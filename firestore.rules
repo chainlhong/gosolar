@@ -81,5 +81,14 @@ service cloud.firestore {
                                   && get(/databases/$(database)/documents/activity_posts/$(postId)).data.status == 'pending');
       }
     }
+
+    // Course Evaluations (1 per signed-in user; Admin can read all summaries)
+    match /evaluations/{evalId} {
+      allow read: if isAdmin() || (isSignedIn() && evalId == request.auth.uid);
+      allow create, update: if isSignedIn()
+                            && evalId == request.auth.uid
+                            && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
   }
 }
