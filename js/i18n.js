@@ -49,8 +49,8 @@ export const UI_DICT = {
   },
   "hero.title1": { th: "บทเรียนออนไลน์", en: "Online Learning" },
   "hero.desc": {
-    th: "ศึกษาพลังงานแสงอาทิตย์และพลังงานสะอาดตามหลักสูตรลูกเสือโลก (WOSM × Solafrica)\nครบทั้งบทเรียน กิจกรรมลงมือทำ แบบทดสอบ และรับเกียรติบัตรออนไลน์ที่ตรวจสอบได้",
-    en: "Explore solar and clean energy through the official World Scouting curriculum (WOSM × Solafrica)\nwith interactive lessons, hands-on activities, assessment, and verifiable digital certificates.",
+    th: "ศึกษาพลังงานแสงอาทิตย์ตามหลักสูตรลูกเสือโลก (WOSM × Solafrica)\nครบทั้งบทเรียน กิจกรรมลงมือทำ แบบทดสอบ และรับเกียรติบัตรออนไลน์",
+    en: "Explore solar energy through the World Scouting curriculum (WOSM × Solafrica)\nwith interactive lessons, activities, assessment, and verifiable certificates.",
   },
   "hero.startBtn": { th: "เข้าสู่บทเรียนออนไลน์", en: "Start Online Lessons" },
   "hero.regBtn": { th: "ลงทะเบียนผู้เรียนใหม่", en: "Register New Learner" },
