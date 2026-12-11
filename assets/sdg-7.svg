@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">
+  <rect width="120" height="120" rx="10" fill="#FCC30B"/>
+  <text x="11" y="29" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="22">7</text>
+  <text x="30" y="17" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.2">AFFORDABLE AND</text>
+  <text x="30" y="27" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.2">CLEAN ENERGY</text>
+  <!-- Sun + Power symbol -->
+  <g transform="translate(60,72)" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" fill="none">
+    <circle cx="0" cy="0" r="14"/>
+    <path d="M0 -8 v9"/>
+    <path d="M-7 -3.5 a9 9 0 1 0 14 0"/>
+    <line x1="0" y1="-26" x2="0" y2="-20"/>
+    <line x1="0" y1="20" x2="0" y2="26"/>
+    <line x1="-26" y1="0" x2="-20" y2="0"/>
+    <line x1="20" y1="0" x2="26" y2="0"/>
+    <line x1="-18.4" y1="-18.4" x2="-14.2" y2="-14.2"/>
+    <line x1="14.2" y1="14.2" x2="18.4" y2="18.4"/>
+    <line x1="18.4" y1="-18.4" x2="14.2" y2="-14.2"/>
+    <line x1="-14.2" y1="14.2" x2="-18.4" y2="18.4"/>
+  </g>
+</svg>

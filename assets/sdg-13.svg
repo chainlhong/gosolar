@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="240" height="240">
+  <rect width="120" height="120" rx="10" fill="#3F7E44"/>
+  <text x="9" y="29" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="22">13</text>
+  <text x="38" y="17" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.2">CLIMATE</text>
+  <text x="38" y="27" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="7.5" letter-spacing="0.2">ACTION</text>
+  <!-- Eye + Globe symbol -->
+  <g transform="translate(60,72)">
+    <path d="M-36 0 C-22 -21, 22 -21, 36 0 C22 21, -22 21, -36 0 Z" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linejoin="round"/>
+    <circle cx="0" cy="0" r="13.5" fill="#FFFFFF"/>
+    <!-- Stylized continents -->
+    <path d="M-6 -8 C-2 -6, 0 -2, -3 2 C-6 5, -9 3, -9 -2 Z" fill="#3F7E44"/>
+    <path d="M3 -7 C7 -5, 9 0, 7 5 C4 9, 0 7, 1 2 C2 -2, 1 -5, 3 -7 Z" fill="#3F7E44"/>
+  </g>
+</svg>
