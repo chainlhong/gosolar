@@ -105,8 +105,8 @@ export const UI_DICT = {
   // Manuals Page
   "manuals.heading": { th: "คลังคู่มือกิจกรรมและสิ่งประดิษฐ์พลังงานแสงอาทิตย์", en: "Solar Activity Manuals & DIY Guides (PDF)" },
   "manuals.sub": {
-    th: "ดาวน์โหลดคู่มือผู้กำกับ (Handbook), สมุดกิจกรรม (Workbook), เกมการ์ดความรู้\nและแบบประดิษฐ์อุปกรณ์พลังงานแสงอาทิตย์ DIY จาก Solafrica ครบทั้ง 25 ฉบับ (ภาษาอังกฤษ)",
-    en: "Download all 25 official English Solafrica × WOSM resources—Leader Handbooks,\nWorkbooks, Learning Card Games, and DIY Solar Construction Guides.",
+    th: "ดาวน์โหลดคู่มือหลัก (Handbook), สมุดกิจกรรม (Workbook), เกมการ์ดความรู้\nและแบบประดิษฐ์อุปกรณ์พลังงานแสงอาทิตย์ DIY จาก Solafrica ครบทั้ง 25 ฉบับ (ภาษาอังกฤษ)",
+    en: "Download all 25 official English Solafrica × WOSM resources—Core Handbooks,\nWorkbooks, Learning Card Games, and DIY Solar Construction Guides.",
   },
   "manuals.toJournal": { th: "ไปหน้าจดหมายข่าว WOSM →", en: "Go to WOSM Newsletters →" },
   "manuals.source": { th: "ต้นฉบับ Solafrica ↗", en: "Solafrica Source ↗" },
