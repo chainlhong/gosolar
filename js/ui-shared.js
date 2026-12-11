@@ -3,8 +3,10 @@ import {
   isAdminUser,
   loginUser,
   logoutUser,
+  resetUserPassword,
   registerUser,
   updateUserProfile,
+  trackAndGetVisitorCount,
   SITE_THEMES,
   getCachedSiteSettings,
   getSiteSettings,
@@ -447,12 +449,21 @@ export function renderFooter() {
           </div>
         </div>
       </div>
-      <div class="border-t border-slate-800 py-3 px-4 text-center text-[11px] text-slate-400">
+      <div class="border-t border-slate-800 py-3 px-4 text-center text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-4">
         <span>Scouts Go Solar • ${t("พัฒนาโดย:", "Developed by:")} <strong class="text-amber-400">Acting LT.Phichainarong Suwanmayura RTN.</strong> • ${t("Scouts Go Solar Ambassador Thailand (คนที่ 4 จาก 5 คนในประเทศไทย)", "Scouts Go Solar Ambassador Thailand (#4 of 5 in Thailand)")}</span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+          👁️ ${t("ผู้เข้าชม:", "Visitors:")} <strong id="sgs-visitor-count" class="text-amber-300">...</strong>
+        </span>
       </div>
     </footer>
   `;
   ensureGoogleTranslateWidget(existingGt);
+  trackAndGetVisitorCount()
+    .then((cnt) => {
+      const el = document.getElementById("sgs-visitor-count");
+      if (el) el.textContent = cnt != null ? Number(cnt).toLocaleString() : "-";
+    })
+    .catch(() => {});
 }
 
 function ensureGoogleTranslateWidget(preservedGt = null) {
@@ -687,6 +698,7 @@ export function initAuthModal() {
 
         <div class="p-6">
           <div id="auth-error" class="hidden mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs"></div>
+          <div id="auth-success" class="hidden mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs"></div>
 
           <!-- Login Form -->
           <form id="login-form" class="space-y-4">
@@ -695,7 +707,12 @@ export function initAuthModal() {
               <input type="email" name="email" required placeholder="scout@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-semibold text-slate-700">รหัสผ่าน</label>
+                <button type="button" id="forgot-password-btn" class="text-xs font-semibold text-amber-600 hover:text-amber-700 hover:underline">
+                  ลืมรหัสผ่าน?
+                </button>
+              </div>
               <input type="password" name="password" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition shadow-sm">
@@ -733,15 +750,48 @@ export function initAuthModal() {
   const loginForm = document.getElementById("login-form");
   const registerForm = document.getElementById("register-form");
   const errorBox = document.getElementById("auth-error");
+  const successBox = document.getElementById("auth-success");
+  const forgotBtn = document.getElementById("forgot-password-btn");
   wirePrefixSelector(registerForm);
 
   const showError = (msg) => {
+    successBox.classList.add("hidden");
     errorBox.textContent = msg;
     errorBox.classList.remove("hidden");
   };
+  const showSuccess = (msg) => {
+    errorBox.classList.add("hidden");
+    successBox.textContent = msg;
+    successBox.classList.remove("hidden");
+  };
   const clearError = () => {
     errorBox.classList.add("hidden");
+    successBox.classList.add("hidden");
   };
+
+  if (forgotBtn) {
+    forgotBtn.addEventListener("click", async () => {
+      clearError();
+      const email = (loginForm.elements.email.value || "").trim();
+      if (!email) {
+        showError("กรุณากรอกอีเมลของคุณในช่องด้านบนก่อนกด \"ลืมรหัสผ่าน?\"");
+        loginForm.elements.email.focus();
+        return;
+      }
+      forgotBtn.disabled = true;
+      const prevText = forgotBtn.textContent;
+      forgotBtn.textContent = "กำลังส่ง...";
+      try {
+        await resetUserPassword(email);
+        showSuccess(`ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่ ${email} แล้ว (โปรดเช็กในกล่องจดหมาย หรือ Spam/Junk)`);
+      } catch (err) {
+        showError(err.message || "ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้");
+      } finally {
+        forgotBtn.disabled = false;
+        forgotBtn.textContent = prevText;
+      }
+    });
+  }
 
   closeBtn.addEventListener("click", closeAuthModal);
   modal.addEventListener("click", (e) => {

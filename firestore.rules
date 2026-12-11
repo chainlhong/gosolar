@@ -53,6 +53,17 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Website Visitor Counter (Public read, +1 atomic increment only)
+    match /site_stats/visitors {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['count', 'updatedAt'])
+                    && request.resource.data.count == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count', 'updatedAt'])
+                    && request.resource.data.count is int
+                    && request.resource.data.count == resource.data.count + 1;
+      allow delete: if false;
+    }
+
     // Scout Activity Posts:
     // - Anyone can read
     // Activity posts (public read; owner can edit/delete ONLY while pending; Admin can manage any)

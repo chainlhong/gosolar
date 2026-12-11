@@ -189,6 +189,23 @@ export async function logoutUser() {
   notifyDemoListeners(null);
 }
 
+export async function resetUserPassword(email) {
+  const cleanEmail = (email || "").trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) {
+    throw new Error("กรุณากรอกอีเมลให้ถูกต้อง");
+  }
+  if (await ensureFirebase()) {
+    const { sendPasswordResetEmail } = fbModules;
+    await sendPasswordResetEmail(fbAuth, cleanEmail);
+    return;
+  }
+  const users = getDemoUsers();
+  const found = Object.values(users).find((u) => u.email === cleanEmail);
+  if (!found) {
+    throw new Error("ไม่พบบัญชีอีเมลนี้ในระบบ (Demo Mode)");
+  }
+}
+
 export function onAuthChanged(callback) {
   let unsub = () => {};
   let cancelled = false;
@@ -1488,4 +1505,57 @@ export async function getEvaluations() {
     }
   }
   return getDemoEvals();
+}
+
+export async function trackAndGetVisitorCount() {
+  const SESSION_FLAG = "sgs_visit_counted";
+  const SESSION_VAL = "sgs_visit_count_val";
+  let alreadyCounted = false;
+  try {
+    alreadyCounted = sessionStorage.getItem(SESSION_FLAG) === "1";
+  } catch {}
+
+  if (await ensureFirebase()) {
+    try {
+      const { doc, getDoc, setDoc, updateDoc, increment } = fbModules;
+      const ref = doc(fbDb, "site_stats", "visitors");
+      const now = new Date().toISOString();
+      if (!alreadyCounted) {
+        try {
+          await updateDoc(ref, { count: increment(1), updatedAt: now });
+        } catch (err) {
+          if (err?.code === "not-found" || String(err?.message || "").includes("No document")) {
+            await setDoc(ref, { count: 1, updatedAt: now });
+          }
+        }
+        try {
+          sessionStorage.setItem(SESSION_FLAG, "1");
+        } catch {}
+      }
+      const snap = await getDoc(ref);
+      const count = snap.exists() ? Number(snap.data().count || 1) : 1;
+      try {
+        sessionStorage.setItem(SESSION_VAL, String(count));
+      } catch {}
+      return count;
+    } catch {
+      try {
+        const cached = Number(sessionStorage.getItem(SESSION_VAL) || 0);
+        if (cached > 0) return cached;
+      } catch {}
+      return null;
+    }
+  }
+
+  // Demo Mode
+  const KEY = "sgs_demo_visitors";
+  let count = Number(localStorage.getItem(KEY) || 0);
+  if (!alreadyCounted) {
+    count += 1;
+    localStorage.setItem(KEY, String(count));
+    try {
+      sessionStorage.setItem(SESSION_FLAG, "1");
+    } catch {}
+  }
+  return Math.max(1, count);
 }
