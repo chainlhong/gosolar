@@ -427,7 +427,7 @@ export function renderFooter() {
         <div class="space-y-2.5">
           <div class="flex flex-wrap gap-1.5 text-[11px]">
             <span class="px-2.5 py-1 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30">${t("SDG 7: พลังงานสะอาด", "SDG 7: Clean Energy")}</span>
-            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${t("SDG 13: โลกร้อน", "SDG 13: Climate")}</span>
+            <span class="px-2.5 py-1 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">${t("SDG 13: รับมือโลกร้อน", "SDG 13: Climate Action")}</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex flex-wrap items-center gap-2.5 bg-white/95 px-2.5 py-1 rounded-lg">
