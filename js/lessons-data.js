@@ -1325,7 +1325,7 @@ export const SOLAFRICA_RESOURCES = [
 ];
 
 /**
- * แบบประเมินความพึงพอใจหลักสูตร Scouts Go Solar (12 ข้อ)
+ * แบบประเมินความพึงพอใจหลักสูตร Scouts Go Solar (15 ข้อ)
  */
 export const EVALUATION_QUESTIONS = [
   {
@@ -1357,6 +1357,13 @@ export const EVALUATION_QUESTIONS = [
     en: "Usefulness of the Solafrica PDF manuals and newsletter archive",
   },
   {
+    id: "e4b",
+    category: "ด้านเนื้อหาบทเรียนและคู่มือ WOSM",
+    categoryEn: "Curriculum & WOSM Handbook Content",
+    th: "ความเหมาะสมของระยะเวลาและลำดับเนื้อหาในการเรียนรู้แต่ละบท",
+    en: "Appropriateness of pacing and sequence across the learning modules",
+  },
+  {
     id: "e5",
     category: "ด้านการใช้งานเว็บไซต์และสื่อการเรียนรู้",
     categoryEn: "Platform Usability & Learning Experience",
@@ -1385,6 +1392,13 @@ export const EVALUATION_QUESTIONS = [
     en: "Appropriateness of the final assessment and 80% passing criteria",
   },
   {
+    id: "e8b",
+    category: "ด้านการใช้งานเว็บไซต์และสื่อการเรียนรู้",
+    categoryEn: "Platform Usability & Learning Experience",
+    th: "ความสะดวกในการส่งภาพกิจกรรมและการใช้งานเพลง Scouts Go Solar ประกอบการเรียน",
+    en: "Ease of uploading activity photos and using the Scouts Go Solar songs",
+  },
+  {
     id: "e9",
     category: "ด้านการนำไปประยุกต์ใช้และผลลัพธ์",
     categoryEn: "Impact & Practical Application",
@@ -1411,5 +1425,12 @@ export const EVALUATION_QUESTIONS = [
     categoryEn: "Impact & Practical Application",
     th: "ความพึงพอใจโดยรวมต่อบทเรียนออนไลน์ Scouts Go Solar",
     en: "Overall satisfaction with the Scouts Go Solar online course",
+  },
+  {
+    id: "e13",
+    category: "ด้านการนำไปประยุกต์ใช้และผลลัพธ์",
+    categoryEn: "Impact & Practical Application",
+    th: "ความตั้งใจในการแนะนำหลักสูตรนี้ต่อให้เพื่อนลูกเสือ ผู้กำกับ หรือผู้สนใจ",
+    en: "Willingness to recommend this course to fellow Scouts and leaders",
   },
 ];
