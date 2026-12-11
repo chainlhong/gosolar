@@ -49,8 +49,8 @@ export const UI_DICT = {
   },
   "hero.title1": { th: "บทเรียนออนไลน์", en: "Online Learning" },
   "hero.desc": {
-    th: "เรียนรู้พลังงานแสงอาทิตย์และทักษะลูกเสือเพื่อความยั่งยืน อ้างอิงเนื้อหาและกิจกรรมปฏิบัติจริงจากคู่มือ Scouts Go Solar Handbook ขององค์การลูกเสือโลก (WOSM)\nพร้อมระบบทดสอบและออกเกียรติบัตรออนไลน์ที่ตรวจสอบความถูกต้องได้",
-    en: "Learn solar energy and Scout sustainability skills based on the official WOSM Scouts Go Solar Handbook,\ncomplete with online assessment and verifiable digital certificates.",
+    th: "เรียนรู้พลังงานแสงอาทิตย์และทักษะรักษ์โลกจากคู่มือมาตรฐาน WOSM × Solafrica\nครบทั้งบทเรียน กิจกรรมลงมือทำ แบบทดสอบ และเกียรติบัตรออนไลน์ที่ตรวจสอบได้",
+    en: "Master solar energy and sustainability skills from the official WOSM × Solafrica Handbook\nwith interactive lessons, hands-on activities, assessment, and verifiable digital certificates.",
   },
   "hero.startBtn": { th: "เข้าสู่บทเรียนออนไลน์", en: "Start Online Lessons" },
   "hero.regBtn": { th: "ลงทะเบียนผู้เรียนใหม่", en: "Register New Learner" },
