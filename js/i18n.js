@@ -161,6 +161,7 @@ export const UI_DICT = {
     en: "Complete all 4 modules → Lead a community solar project → Log your impact and service hours on sdgs.scout.org.",
   },
   "earth.sdgLink": { th: "เยี่ยมชมโครงการ Earth Tribe บน scout.org ↗", en: "Explore Earth Tribe on scout.org ↗" },
+  "earth.solafricaLink": { th: "เยี่ยมชม Scouts Go Solar บน solafrica.ch ↗", en: "Explore Scouts Go Solar on solafrica.ch ↗" },
 };
 
 export const MODULE_EN = {
