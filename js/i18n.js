@@ -142,8 +142,8 @@ export const UI_DICT = {
   "earth.badge": { th: "WOSM Better World Framework", en: "WOSM Better World Framework" },
   "earth.title": { th: "รู้จัก Earth Tribe และเรื่องราว Scouts Go Solar", en: "About Earth Tribe & Scouts Go Solar" },
   "earth.sub": {
-    th: "Scouts Go Solar เป็นหนึ่งในเส้นทางหลักของโครงการ Earth Tribe จากองค์การลูกเสือโลก (WOSM) เพื่อสร้างเยาวชนผู้นำด้านสิ่งแวดล้อมและพลังงานสะอาด",
-    en: "Scouts Go Solar is a core challenge under WOSM's Earth Tribe initiative, empowering youth to champion clean energy and climate action.",
+    th: "Scouts Go Solar เป็นหนึ่งในเส้นทางหลักของโครงการ Earth Tribe\nจากองค์การลูกเสือโลก (WOSM) เพื่อสร้างเยาวชนผู้นำด้านสิ่งแวดล้อม\nและพลังงานสะอาด",
+    en: "Scouts Go Solar is a core challenge under WOSM's Earth Tribe initiative,\nempowering youth to champion clean energy and climate action.",
   },
   "earth.c1Title": { th: "Earth Tribe 3 เส้นทางหลัก", en: "3 Earth Tribe Challenges" },
   "earth.c1Desc": {
