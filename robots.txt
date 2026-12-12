@@ -4,6 +4,7 @@ Disallow: /certificate.html
 Disallow: /verify.html
 Disallow: /admin.html
 Disallow: /list-files.php
+Disallow: /ai-helper.php
 Disallow: /js/
 Disallow: /assets/pdfs/
 Disallow: /assets/newsletters/

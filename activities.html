@@ -123,6 +123,15 @@
             <input type="date" name="activityDate" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
           </div>
         </div>
+        <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="text-xs text-[#4D2A7B]">
+            <strong>✨ ผู้ช่วยเขียนบทความ AI:</strong> พิมพ์ชื่อ/คีย์เวิร์ดสั้น ๆ หรืออัปโหลดรูปด้านล่าง แล้วกดให้ AI ช่วยร่างไทย + อังกฤษ
+          </div>
+          <button type="button" id="ai-draft-btn" class="px-3.5 py-2 rounded-xl bg-[#4D2A7B] hover:bg-purple-900 text-white text-xs font-bold transition shadow-sm shrink-0">
+            ✨ ให้ AI ช่วยร่างบทความ
+          </button>
+        </div>
+        <div id="ai-draft-status" class="hidden text-xs p-2.5 rounded-xl border"></div>
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด / ผลลัพธ์กิจกรรม (ภาษาไทย) *</label>
           <textarea name="description" rows="3" required placeholder="เล่าประสบการณ์ อุณหภูมิที่วัดได้ หรือจำนวนผู้เข้าร่วม..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none"></textarea>
@@ -793,6 +802,55 @@
       document.getElementById("stat-lbl-provinces").textContent = t("จังหวัดที่ร่วมกิจกรรม", "Provinces");
       document.getElementById("stat-lbl-pending").textContent = t("รออนุมัติ (Admin)", "Pending (Admin)");
     }
+
+    document.getElementById("ai-draft-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("ai-draft-btn");
+      const statusEl = document.getElementById("ai-draft-status");
+      const form = document.getElementById("activity-form");
+      const moduleId = form.elements.moduleId.value;
+      const title = form.elements.title.value.trim();
+      const notes = form.elements.description.value.trim();
+      const previewImgs = uploadedImages.filter((u) => typeof u === "string" && u.startsWith("data:image/")).slice(0, 2);
+
+      statusEl.classList.add("hidden");
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "กำลังให้ AI ช่วยร่าง...";
+      try {
+        const res = await fetch("ai-helper.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title,
+            moduleLabel: MODULE_LABELS[moduleId] || moduleId,
+            activityDate: form.elements.activityDate.value,
+            scoutUnit: currentUser?.profile?.scoutUnit || "",
+            province: currentUser?.profile?.province || "",
+            notes,
+            images: previewImgs,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          throw new Error(data?.error || "ไม่สามารถเรียกผู้ช่วย AI ได้");
+        }
+        const d = data.draft || {};
+        if (!title && d.titleTh) form.elements.title.value = d.titleTh;
+        if (!form.elements.titleEn.value.trim() && d.titleEn) form.elements.titleEn.value = d.titleEn;
+        if (d.descriptionTh) form.elements.description.value = d.descriptionTh;
+        if (d.descriptionEn) form.elements.descriptionEn.value = d.descriptionEn;
+        statusEl.className = "text-xs p-2.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-800 font-medium";
+        statusEl.textContent = "✓ AI ร่างบทความ (ไทย + อังกฤษ) ให้เรียบร้อยแล้ว กรุณาตรวจแก้ให้ตรงความจริงก่อนกดบันทึก";
+        statusEl.classList.remove("hidden");
+      } catch (err) {
+        statusEl.className = "text-xs p-2.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 font-medium";
+        statusEl.textContent = err?.message || "ไม่สามารถเรียกผู้ช่วย AI ได้";
+        statusEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    });
 
     onLangChange(() => {
       updateFilterLabels();
