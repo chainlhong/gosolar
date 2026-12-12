@@ -165,7 +165,9 @@
         const files = Array.isArray(data?.songs) ? data.songs : [];
         if (!files.length) return;
         const usedPaths = new Set(
-          getAllTracks().map((tr) => decodeURIComponent((tr.url || "").trim()).toLowerCase())
+          [...(SONG_INFO.tracks || []), ...customTracks].map((tr) =>
+            decodeURIComponent((tr.url || "").trim()).toLowerCase()
+          )
         );
         const sorted = [...files].sort((a, b) => {
           const aUsed = usedPaths.has(a.path.toLowerCase()) ? 1 : 0;
