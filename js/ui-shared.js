@@ -588,11 +588,11 @@ function renderOrgFieldsHtml() {
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">${t("เบอร์โทรติดต่อ (ไม่บังคับ)", "Phone (Optional)")}</label>
-        <input type="tel" name="phone" placeholder="08x-xxx-xxxx" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        <input type="tel" name="phone" autocomplete="off" placeholder="08x-xxx-xxxx" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">${t("LINE ID (ไม่บังคับ)", "LINE ID (Optional)")}</label>
-        <input type="text" name="lineId" placeholder="@lineid" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        <input type="text" name="lineId" autocomplete="off" placeholder="@lineid" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
     </div>
   `;
@@ -684,9 +684,9 @@ export function initAuthModal() {
 
   const eyeOpenSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
   const eyeOffSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.78 9.78 0 01-2.054 3.492M6.228 6.228A9.78 9.78 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.65 0 3.21-.397 4.596-1.104"/></svg>`;
-  const renderPasswordField = (placeholder, padClass = "py-2.5") => `
+  const renderPasswordField = (placeholder, padClass = "py-2.5", autocomplete = "current-password") => `
     <div class="relative">
-      <input type="password" name="password" required minlength="6" placeholder="${placeholder}" class="w-full pl-3.5 pr-10 ${padClass} rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
+      <input type="password" name="password" autocomplete="${autocomplete}" required minlength="6" placeholder="${placeholder}" class="w-full pl-3.5 pr-10 ${padClass} rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
       <button type="button" data-toggle-password aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition">
         ${eyeOpenSvg}
       </button>
@@ -717,7 +717,7 @@ export function initAuthModal() {
           <form id="login-form" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล</label>
-              <input type="email" name="email" required placeholder="scout@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
+              <input type="email" name="email" autocomplete="username" required placeholder="scout@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
@@ -726,7 +726,7 @@ export function initAuthModal() {
                   ลืมรหัสผ่าน?
                 </button>
               </div>
-              ${renderPasswordField("อย่างน้อย 6 ตัวอักษร", "py-2.5")}
+              ${renderPasswordField("อย่างน้อย 6 ตัวอักษร", "py-2.5", "current-password")}
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition shadow-sm">
               เข้าสู่ระบบ
@@ -734,16 +734,16 @@ export function initAuthModal() {
           </form>
 
           <!-- Register Form -->
-          <form id="register-form" class="space-y-3.5 hidden">
+          <form id="register-form" autocomplete="off" class="space-y-3.5 hidden">
             ${renderNameFieldsHtml()}
             ${renderOrgFieldsHtml()}
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล *</label>
-              <input type="email" name="email" required placeholder="scout@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+              <input type="email" name="email" autocomplete="off" required placeholder="scout@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร) *</label>
-              ${renderPasswordField("••••••", "py-2")}
+              ${renderPasswordField("••••••", "py-2", "new-password")}
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
               ลงทะเบียนและเริ่มเรียน
