@@ -231,6 +231,10 @@ function getAvatarInitials(profile, email) {
 export function renderNavbar(activePage, currentUser) {
   const navEl = document.getElementById("navbar-root");
   if (!navEl) return;
+  const existingGt = document.getElementById("google_translate_element");
+  if (existingGt && existingGt.parentElement) {
+    existingGt.parentElement.removeChild(existingGt);
+  }
 
   const linkClass = (page) =>
     page === activePage
@@ -247,13 +251,22 @@ export function renderNavbar(activePage, currentUser) {
 
   const lang = getLang();
   const langToggleBtn = `
-    <div class="notranslate inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
-      <button type="button" data-set-lang="th" class="px-2 py-1 rounded-md transition ${
-        lang === "th" ? "bg-white text-amber-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
-      }">TH</button>
-      <button type="button" data-set-lang="en" class="px-2 py-1 rounded-md transition ${
-        lang === "en" ? "bg-white text-amber-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
-      }">EN</button>
+    <div id="sgs-lang-wrap" class="notranslate relative inline-flex items-center gap-1">
+      <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
+        <button type="button" data-set-lang="th" class="px-2 py-1 rounded-md transition ${
+          lang === "th" ? "bg-white text-amber-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
+        }">TH</button>
+        <button type="button" data-set-lang="en" class="px-2 py-1 rounded-md transition ${
+          lang === "en" ? "bg-white text-amber-700 shadow-sm" : "text-slate-500 hover:text-slate-800"
+        }">EN</button>
+      </div>
+      <button type="button" id="sgs-gt-toggle" title="Auto Translate (100+ languages)" aria-label="Auto Translate (100+ languages)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-xs leading-none transition">
+        🌐
+      </button>
+      <div id="sgs-gt-popover" class="hidden absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-200 p-3 z-50 space-y-1.5">
+        <div class="text-[11px] font-bold text-slate-700">🌐 Translate (100+ languages)</div>
+        <div id="sgs-gt-slot"></div>
+      </div>
     </div>
   `;
 
@@ -391,16 +404,33 @@ export function renderNavbar(activePage, currentUser) {
     });
   });
 
+  ensureGoogleTranslateWidget(existingGt);
+
+  const gtToggleBtn = document.getElementById("sgs-gt-toggle");
+  const gtPopover = document.getElementById("sgs-gt-popover");
+  if (gtToggleBtn && gtPopover) {
+    gtToggleBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      gtPopover.classList.toggle("hidden");
+    });
+    if (!window.__sgsGtOutsideBound) {
+      window.__sgsGtOutsideBound = true;
+      document.addEventListener("click", (ev) => {
+        const pop = document.getElementById("sgs-gt-popover");
+        const wrap = document.getElementById("sgs-lang-wrap");
+        if (pop && wrap && !wrap.contains(ev.target)) {
+          pop.classList.add("hidden");
+        }
+      });
+    }
+  }
+
   renderAdminThemeFab(currentUser);
 }
 
 export function renderFooter() {
   const footerEl = document.getElementById("footer-root");
   if (!footerEl) return;
-  const existingGt = document.getElementById("google_translate_element");
-  if (existingGt && existingGt.parentElement) {
-    existingGt.parentElement.removeChild(existingGt);
-  }
   footerEl.innerHTML = `
     <footer class="bg-slate-900 text-slate-300 mt-10 border-t border-slate-800">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
@@ -446,9 +476,6 @@ export function renderFooter() {
               <span>SgSTHAI ↗</span>
             </a>
           </div>
-          <div id="sgs-gt-slot" class="notranslate pt-1 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-            <span>🌐 Translate:</span>
-          </div>
         </div>
       </div>
       <div class="border-t border-slate-800 py-3 px-4 text-center text-[11px] text-slate-400 flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-4">
@@ -459,7 +486,6 @@ export function renderFooter() {
       </div>
     </footer>
   `;
-  ensureGoogleTranslateWidget(existingGt);
   trackAndGetVisitorCount()
     .then((cnt) => {
       const el = document.getElementById("sgs-visitor-count");
@@ -478,12 +504,13 @@ function ensureGoogleTranslateWidget(preservedGt = null) {
       body { top: 0px !important; }
       #google_translate_element .goog-te-gadget { font-size: 0 !important; color: transparent !important; }
       #google_translate_element .goog-te-gadget .goog-te-combo {
-        font-size: 11px !important;
-        color: #e2e8f0 !important;
-        background: #1e293b !important;
-        border: 1px solid #334155 !important;
+        width: 100% !important;
+        font-size: 12px !important;
+        color: #1e293b !important;
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
         border-radius: 8px !important;
-        padding: 4px 8px !important;
+        padding: 6px 8px !important;
         margin: 0 !important;
         outline: none !important;
       }
