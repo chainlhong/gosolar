@@ -92,13 +92,13 @@
   </main>
 
   <!-- Modal: Add Activity -->
-  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-8">
-      <div class="px-6 py-4 bg-amber-500 text-slate-950 flex items-center justify-between">
+  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-start justify-center bg-slate-900/60 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 my-auto">
+      <div class="px-6 py-4 bg-amber-500 text-slate-950 flex items-center justify-between shrink-0">
         <h3 id="activity-modal-title" class="font-bold text-lg">อัปโหลดบันทึกกิจกรรม Scouts Go Solar</h3>
-        <button data-close-modal="activity-modal" class="w-8 h-8 rounded-full hover:bg-black/10 flex items-center justify-center text-xl">&times;</button>
+        <button type="button" data-close-modal="activity-modal" class="w-8 h-8 rounded-full hover:bg-black/10 flex items-center justify-center text-xl">&times;</button>
       </div>
-      <form id="activity-form" class="p-6 space-y-4">
+      <form id="activity-form" class="p-6 space-y-4 overflow-y-auto flex-1">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อกิจกรรมที่ปฏิบัติ (ภาษาไทย) *</label>
           <input type="text" name="title" required placeholder="เช่น ทำเตาอบพลังงานแสงอาทิตย์และอบข้าวโพด" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
@@ -276,6 +276,9 @@
     }
 
     document.getElementById("lightbox-close-btn").addEventListener("click", () => closeModal("photo-lightbox-modal"));
+    document.getElementById("activity-modal").addEventListener("click", (e) => {
+      if (e.target.id === "activity-modal") closeModal("activity-modal");
+    });
     document.getElementById("photo-lightbox-modal").addEventListener("click", (e) => {
       if (e.target.id === "photo-lightbox-modal") closeModal("photo-lightbox-modal");
     });
@@ -288,7 +291,10 @@
       updateLightboxView();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal("photo-lightbox-modal");
+      if (e.key === "Escape") {
+        closeModal("photo-lightbox-modal");
+        closeModal("activity-modal");
+      }
     });
 
     const MODULE_LABELS = {
