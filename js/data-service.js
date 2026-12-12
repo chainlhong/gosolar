@@ -293,11 +293,31 @@ export async function updateUserProfile(uid, { titleTh, fullNameTh, fullNameEn, 
   };
 
   if (await ensureFirebase()) {
-    const { doc, updateDoc, getDoc } = fbModules;
+    const { doc, updateDoc, getDoc, collection, query, where, getDocs } = fbModules;
     const ref = doc(fbDb, "users", uid);
     await updateDoc(ref, patch);
     const snap = await getDoc(ref);
-    return snap.data();
+    const updatedData = snap.data();
+    // Sync updated name/unit/province onto user's activity posts (Admin: all own posts; User: pending posts)
+    try {
+      const pq = query(collection(fbDb, "activity_posts"), where("uid", "==", uid));
+      const pSnap = await getDocs(pq);
+      const isAdm = isAdminUser({ uid, email: fbAuth?.currentUser?.email, profile: updatedData });
+      const postPatch = {
+        authorName: patch.fullName,
+        authorNameEn: patch.fullNameEn,
+        scoutUnit: patch.scoutUnit,
+        scoutUnitEn: patch.scoutUnitEn,
+        province: patch.province,
+        provinceEn: patch.provinceEn,
+      };
+      await Promise.all(
+        pSnap.docs
+          .filter((d) => isAdm || d.data().status === "pending")
+          .map((d) => updateDoc(d.ref, postPatch).catch(() => {}))
+      );
+    } catch {}
+    return updatedData;
   }
 
   const users = getDemoUsers();
