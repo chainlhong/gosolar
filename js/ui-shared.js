@@ -682,6 +682,17 @@ function populateNameFields(formEl, profile) {
 export function initAuthModal() {
   if (document.getElementById("auth-modal")) return;
 
+  const eyeOpenSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const eyeOffSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.78 9.78 0 01-2.054 3.492M6.228 6.228A9.78 9.78 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.65 0 3.21-.397 4.596-1.104"/></svg>`;
+  const renderPasswordField = (placeholder, padClass = "py-2.5") => `
+    <div class="relative">
+      <input type="password" name="password" required minlength="6" placeholder="${placeholder}" class="w-full pl-3.5 pr-10 ${padClass} rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
+      <button type="button" data-toggle-password aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition">
+        ${eyeOpenSvg}
+      </button>
+    </div>
+  `;
+
   const modalHtml = `
     <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto">
       <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 my-8">
@@ -715,7 +726,7 @@ export function initAuthModal() {
                   ลืมรหัสผ่าน?
                 </button>
               </div>
-              <input type="password" name="password" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
+              ${renderPasswordField("อย่างน้อย 6 ตัวอักษร", "py-2.5")}
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition shadow-sm">
               เข้าสู่ระบบ
@@ -732,7 +743,7 @@ export function initAuthModal() {
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร) *</label>
-              <input type="password" name="password" required minlength="6" placeholder="••••••" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+              ${renderPasswordField("••••••", "py-2")}
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
               ลงทะเบียนและเริ่มเรียน
@@ -755,6 +766,16 @@ export function initAuthModal() {
   const successBox = document.getElementById("auth-success");
   const forgotBtn = document.getElementById("forgot-password-btn");
   wirePrefixSelector(registerForm);
+
+  modal.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = btn.parentElement?.querySelector("input");
+      if (!input) return;
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.innerHTML = show ? eyeOffSvg : eyeOpenSvg;
+    });
+  });
 
   const showError = (msg) => {
     successBox.classList.add("hidden");
