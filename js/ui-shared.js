@@ -558,12 +558,12 @@ function renderOrgFieldsHtml() {
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">${t("ประเภทลูกเสือ", "Scout Section")}</label>
         <select name="scoutLevel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-amber-400 outline-none">
-          <option value="ลูกเสือสำรอง">ลูกเสือสำรอง</option>
-          <option value="ลูกเสือสามัญ" selected>ลูกเสือสามัญ</option>
-          <option value="ลูกเสือสามัญรุ่นใหญ่">ลูกเสือสามัญรุ่นใหญ่</option>
-          <option value="ลูกเสือวิสามัญ">ลูกเสือวิสามัญ</option>
-          <option value="ผู้บังคับบัญชาลูกเสือ">ผู้บังคับบัญชาลูกเสือ</option>
-          <option value="บุคคลทั่วไป">บุคคลทั่วไป</option>
+          <option value="ลูกเสือสำรอง">${t("ลูกเสือสำรอง", "Cub Scout")}</option>
+          <option value="ลูกเสือสามัญ" selected>${t("ลูกเสือสามัญ", "Scout")}</option>
+          <option value="ลูกเสือสามัญรุ่นใหญ่">${t("ลูกเสือสามัญรุ่นใหญ่", "Senior Scout")}</option>
+          <option value="ลูกเสือวิสามัญ">${t("ลูกเสือวิสามัญ", "Rover Scout")}</option>
+          <option value="ผู้บังคับบัญชาลูกเสือ">${t("ผู้บังคับบัญชาลูกเสือ", "Scout Leader")}</option>
+          <option value="บุคคลทั่วไป">${t("บุคคลทั่วไป", "General Public")}</option>
         </select>
       </div>
       <div>
@@ -679,15 +679,22 @@ function populateNameFields(formEl, profile) {
   nameEnEl.value = profile.fullNameEn || "";
 }
 
-export function initAuthModal() {
-  if (document.getElementById("auth-modal")) return;
+let authModalLang = null;
+
+export function initAuthModal(forceRebuild = false) {
+  const existing = document.getElementById("auth-modal");
+  if (existing) {
+    if (!forceRebuild && authModalLang === getLang()) return;
+    existing.remove();
+  }
+  authModalLang = getLang();
 
   const eyeOpenSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
   const eyeOffSvg = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.584 10.587a2 2 0 002.828 2.83M9.363 5.365A9.466 9.466 0 0112 5c4.478 0 8.268 2.943 9.542 7a9.78 9.78 0 01-2.054 3.492M6.228 6.228A9.78 9.78 0 002.458 12c1.274 4.057 5.064 7 9.542 7 1.65 0 3.21-.397 4.596-1.104"/></svg>`;
   const renderPasswordField = (placeholder, padClass = "py-2.5", autocomplete = "current-password") => `
     <div class="relative">
       <input type="password" name="password" autocomplete="${autocomplete}" required minlength="6" placeholder="${placeholder}" class="w-full pl-3.5 pr-10 ${padClass} rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
-      <button type="button" data-toggle-password aria-label="แสดงหรือซ่อนรหัสผ่าน" title="แสดง/ซ่อนรหัสผ่าน" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition">
+      <button type="button" data-toggle-password aria-label="${t("แสดงหรือซ่อนรหัสผ่าน", "Show or hide password")}" title="${t("แสดง/ซ่อนรหัสผ่าน", "Show/Hide password")}" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-slate-700 transition">
         ${eyeOpenSvg}
       </button>
     </div>
@@ -698,15 +705,15 @@ export function initAuthModal() {
       <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-200 my-8">
         <div class="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
           <div>
-            <h2 id="auth-modal-title" class="font-bold text-lg">เข้าสู่ระบบ</h2>
-            <p class="text-xs text-amber-100">Scouts Go Solar • ระบบเรียนรู้และออกใบประกาศ</p>
+            <h2 id="auth-modal-title" class="font-bold text-lg">${t("เข้าสู่ระบบ", "Login")}</h2>
+            <p class="text-xs text-amber-100">${t("Scouts Go Solar • ระบบเรียนรู้และออกใบประกาศ", "Scouts Go Solar • Learning & Certificate Portal")}</p>
           </div>
           <button id="auth-close-btn" class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center transition text-xl leading-none">&times;</button>
         </div>
 
         <div class="flex border-b border-slate-200 text-sm font-semibold">
-          <button id="tab-login" class="flex-1 py-3 text-amber-600 border-b-2 border-amber-500">เข้าสู่ระบบ</button>
-          <button id="tab-register" class="flex-1 py-3 text-slate-500 hover:text-slate-800">ลงทะเบียนใหม่</button>
+          <button id="tab-login" class="flex-1 py-3 text-amber-600 border-b-2 border-amber-500">${t("เข้าสู่ระบบ", "Login")}</button>
+          <button id="tab-register" class="flex-1 py-3 text-slate-500 hover:text-slate-800">${t("ลงทะเบียนใหม่", "Register")}</button>
         </div>
 
         <div class="p-6">
@@ -716,20 +723,20 @@ export function initAuthModal() {
           <!-- Login Form -->
           <form id="login-form" class="space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">${t("อีเมล", "Email")}</label>
               <input type="email" name="email" autocomplete="username" required placeholder="scout@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 focus:border-amber-400 outline-none" />
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="block text-xs font-semibold text-slate-700">รหัสผ่าน</label>
+                <label class="block text-xs font-semibold text-slate-700">${t("รหัสผ่าน", "Password")}</label>
                 <button type="button" id="forgot-password-btn" class="text-xs font-semibold text-amber-600 hover:text-amber-700 hover:underline">
-                  ลืมรหัสผ่าน?
+                  ${t("ลืมรหัสผ่าน?", "Forgot password?")}
                 </button>
               </div>
-              ${renderPasswordField("อย่างน้อย 6 ตัวอักษร", "py-2.5", "current-password")}
+              ${renderPasswordField(t("อย่างน้อย 6 ตัวอักษร", "At least 6 characters"), "py-2.5", "current-password")}
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition shadow-sm">
-              เข้าสู่ระบบ
+              ${t("เข้าสู่ระบบ", "Login")}
             </button>
           </form>
 
@@ -738,15 +745,15 @@ export function initAuthModal() {
             ${renderNameFieldsHtml()}
             ${renderOrgFieldsHtml()}
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">อีเมล *</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">${t("อีเมล *", "Email *")}</label>
               <input type="email" name="email" autocomplete="off" required placeholder="scout@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน (อย่างน้อย 6 ตัวอักษร) *</label>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">${t("รหัสผ่าน (อย่างน้อย 6 ตัวอักษร) *", "Password (at least 6 characters) *")}</label>
               ${renderPasswordField("••••••", "py-2", "new-password")}
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition shadow-sm">
-              ลงทะเบียนและเริ่มเรียน
+              ${t("ลงทะเบียนและเริ่มเรียน", "Register & Start Learning")}
             </button>
           </form>
         </div>
@@ -880,18 +887,18 @@ function switchAuthTab(mode) {
     tabLogin.className = "flex-1 py-3 text-slate-500 hover:text-slate-800";
     registerForm.classList.remove("hidden");
     loginForm.classList.add("hidden");
-    title.textContent = "ลงทะเบียนผู้เรียนใหม่";
+    title.textContent = t("ลงทะเบียนผู้เรียนใหม่", "Create Learner Account");
   } else {
     tabLogin.className = "flex-1 py-3 text-amber-600 border-b-2 border-amber-500";
     tabRegister.className = "flex-1 py-3 text-slate-500 hover:text-slate-800";
     loginForm.classList.remove("hidden");
     registerForm.classList.add("hidden");
-    title.textContent = "เข้าสู่ระบบ";
+    title.textContent = t("เข้าสู่ระบบ", "Login");
   }
 }
 
 export function openAuthModal(mode = "login") {
-  initAuthModal();
+  initAuthModal(authModalLang !== getLang());
   switchAuthTab(mode);
   const modal = document.getElementById("auth-modal");
   modal.classList.remove("hidden");
