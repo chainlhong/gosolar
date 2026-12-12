@@ -594,12 +594,12 @@ function renderOrgFieldsHtml() {
         </select>
       </div>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด (ไทย)", "Province (TH)")}</label>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด (ภาษาไทย)", "Province / City (Local)")}</label>
         <input type="text" name="province" placeholder="${t("เช่น ปทุมธานี", "e.g. Pathum Thani")}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
     </div>
     <div>
-      <label class="block text-xs font-semibold text-slate-700 mb-1">${t("กองลูกเสือ / โรงเรียน / หน่วยงาน (ไทย)", "Scout Unit / School (TH)")}</label>
+      <label class="block text-xs font-semibold text-slate-700 mb-1">${t("กองลูกเสือ / โรงเรียน / หน่วยงาน (ภาษาไทย)", "Scout Unit / School (Local)")}</label>
       <input type="text" name="scoutUnit" placeholder="${t("เช่น กองลูกเสือโรงเรียน...", "e.g. School Scout Troop...")}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -608,7 +608,7 @@ function renderOrgFieldsHtml() {
         <input type="text" name="scoutUnitEn" placeholder="e.g. Suankularb School" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
       <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด (อังกฤษ - ถ้ามี)", "Province (EN - Optional)")}</label>
+        <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด/ประเทศ (อังกฤษ - ถ้ามี)", "Province / Country (EN - Optional)")}</label>
         <input type="text" name="provinceEn" placeholder="e.g. Pathum Thani" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
     </div>
