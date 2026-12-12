@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /certificate.html
 Disallow: /verify.html
+Disallow: /admin.html
+Disallow: /list-files.php
 Disallow: /js/
 Disallow: /assets/pdfs/
 Disallow: /assets/newsletters/

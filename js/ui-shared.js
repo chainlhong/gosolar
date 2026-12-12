@@ -149,6 +149,17 @@ function renderAnnouncementBar() {
 // Apply cached theme immediately and sync from Firestore
 injectThemeStyles();
 applySiteSettings(activeSiteSettings);
+if (!document.querySelector('link[rel="icon"]')) {
+  const fav = document.createElement("link");
+  fav.rel = "icon";
+  fav.type = "image/png";
+  fav.href = "assets/sgs-badge.png";
+  document.head.appendChild(fav);
+  const apple = document.createElement("link");
+  apple.rel = "apple-touch-icon";
+  apple.href = "assets/sgs-badge.png";
+  document.head.appendChild(apple);
+}
 getSiteSettings().then((remote) => {
   applySiteSettings(remote);
 });
