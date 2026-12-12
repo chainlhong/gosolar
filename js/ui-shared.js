@@ -568,12 +568,12 @@ function renderOrgFieldsHtml() {
       </div>
       <div>
         <label class="block text-xs font-semibold text-slate-700 mb-1">${t("จังหวัด (ไทย)", "Province (TH)")}</label>
-        <input type="text" name="province" placeholder="เช่น ปทุมธานี" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        <input type="text" name="province" placeholder="${t("เช่น ปทุมธานี", "e.g. Pathum Thani")}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
     </div>
     <div>
       <label class="block text-xs font-semibold text-slate-700 mb-1">${t("กองลูกเสือ / โรงเรียน / หน่วยงาน (ไทย)", "Scout Unit / School (TH)")}</label>
-      <input type="text" name="scoutUnit" placeholder="เช่น กองลูกเสือโรงเรียน..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+      <input type="text" name="scoutUnit" placeholder="${t("เช่น กองลูกเสือโรงเรียน...", "e.g. School Scout Troop...")}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
     </div>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div>
@@ -612,7 +612,7 @@ function renderNameFieldsHtml() {
       </div>
       <div class="sm:col-span-2">
         <label class="block text-xs font-semibold text-slate-700 mb-1">${t("ชื่อ - นามสกุล (ภาษาไทย) *", "Full Name (Thai) *")}</label>
-        <input type="text" name="fullNameTh" required placeholder="เช่น รักโลก แสงอาทิตย์" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
+        <input type="text" name="fullNameTh" required placeholder="${t("เช่น รักโลก แสงอาทิตย์", "e.g. Raklok Saengarthit")}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-amber-400 outline-none" />
       </div>
     </div>
     <div>
